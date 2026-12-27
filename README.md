@@ -1,33 +1,76 @@
 # SM2263XT SSD Identity Reflash Guide
 
 How to change the model name, serial number, firmware string and controller
-IDs on an NVMe SSD that uses the Silicon Motion SM2263XT controller.
+IDs on an NVMe SSD that uses the Silicon Motion SM2263XT controller, and what
+is actually happening when you do.
 
 > **⚠️ Flashing erases the drive.** Back up anything you want to keep, and
 > read the safety rules before you open the tool.
 
-**Contents:** [Safety rules](#safety-rules) ·
+**Understand it:** [The short version](#the-short-version) ·
+[What changes](#what-changes-and-what-doesnt) ·
+[How it works](#how-it-works) ·
+[Limitations](#limitations)
+
+**Do it:** [Safety rules](#safety-rules) ·
 [Check compatibility](#check-compatibility) ·
 [What you need](#what-you-need) ·
 [Choose a serial](#choose-a-serial) ·
 [Tool settings](#tool-settings) ·
 [Flash the drive](#flash-the-drive) ·
-[Verify the result](#verify-the-result) ·
-[Example](#example-before-and-after) ·
-[How it works](#how-it-works) ·
-[Limitations](#limitations) ·
+[Verify the result](#verify-the-result)
+
+**Get help:** [Example](#example-before-and-after) ·
 [Revert](#revert-to-the-factory-identity) ·
-[Troubleshooting](#troubleshooting)
+[Troubleshooting](#troubleshooting) ·
+[Common questions](#common-questions)
+
+## The short version
+
+Your PC doesn't look up a drive's serial number anywhere. It asks the drive,
+and the drive answers from settings stored alongside its firmware. The
+manufacturer wrote those settings at the factory with a tool like this one.
+You're running the same step again with different values.
+
+```mermaid
+flowchart LR
+    A[You type a serial<br>into Begin] --> B[Start MP writes it<br>to the drive]
+    B --> C[Power cycle:<br>the drive reloads<br>its settings]
+    C --> D[Windows asks:<br>who are you?]
+    D --> E[The drive answers<br>with the new serial]
+```
+
+The change is stored on the drive itself. It stays after a reboot, a Windows
+reinstall or a move to another PC, until someone flashes the drive again.
+
+## What changes and what doesn't
+
+| | After flashing |
+|---|---|
+| Controller serial number | **Changes** to the value in Begin |
+| Model name | **Changes** to whatever you enter |
+| Firmware string | **Changes**, but only the text. It doesn't make the firmware newer. |
+| PCI and NVMe vendor/device IDs | **Change** to the values you enter |
+| SMART counters | **Reset** if Clear SMART is on |
+| Your files and partitions | **Erased** |
+| Real capacity | Stays the same |
+| Wear on the flash chips | Stays the same |
+| Namespace IDs (NGUID, EUI-64) | Not set by this tool |
+| The label on the drive | Stays the same, so it no longer matches |
 
 ## Safety rules
 
-1. **Disconnect every other SM2263XT drive.** The tool can flash all attached
-   drives, whichever one you select.
-2. **Never flash the drive Windows is running from.**
+1. **Disconnect every other SSD.** The tool can flash all attached drives,
+   whichever one you select. Deselecting a drive in the window isn't enough:
+   one run has been seen writing to two drives.
+2. **Never flash the drive Windows is running from.** If you start Windows from
+   a USB drive, that one stays connected, but never select it.
 3. **Shut down before connecting or removing a drive.** Hot-plugging is
    unreliable with this tool.
 4. **Record the factory model, serial and firmware before the first flash.**
    Once overwritten, they can't be read back from the drive.
+5. **Don't cut power during a flash.** An interrupted write can leave the drive
+   unusable until it's successfully flashed again.
 
 ## Check compatibility
 
@@ -93,41 +136,84 @@ the NAND is supported, the drive should be flashable.
 
 ## Choose a serial
 
-Each serial is 20 digits long and has three parts:
+The tool will write any serial you give it, so you need a system that never
+produces the same one twice. This guide uses 20 digits in three parts:
 
-    YYMMDD  OO  NNNNNNNNNNNN
-    └────┘  └┘  └──────────┘
-    date    owner  counter
+    26 12 27   42   000000000001
+    └──────┘   └┘   └──────────┘
+      date    owner    counter
+     YYMMDD    01-99   12 digits
 
-- **Date:** the day you flash the drive.
-- **Owner:** any two digits from `01` to `99`. Pick one pair and keep it.
-- **Counter:** starts at `000000000001` and goes up by one for each drive.
+    Written together: 26122742000000000001
 
-For example, for owner 42 on 2026-12-27:
+| Part | What it means | When it changes |
+|---|---|---|
+| **Date** | The day you flash the drive | Each day |
+| **Owner** | Two digits you pick, from `01` to `99` | Never. Keep the same pair. |
+| **Counter** | Which drive this is | Up by one for every drive |
 
-| Field | Value |
+For owner 42, three drives flashed on 2026-12-27 would be:
+
+| Drive | Serial |
 |---|---|
-| Length | `20` |
-| Begin | `26122742000000000001` |
-| End | `26122742999999999999` |
-| Mask | `26122742############` |
+| First | `26122742000000000001` |
+| Second | `26122742000000000002` |
+| Third | `26122742000000000003` |
 
-Enter the date and owner digits in the Mask exactly as shown. This locks the
-prefix so that only the counter can change.
+### Turn the serial into tool settings
 
-Record every serial in [`serial-ledger.csv`](serial-ledger.csv), and never use
-the same one twice.
+The tool doesn't have one serial box. It has four fields that work together:
+
+| Field | What it does | Value for the first drive |
+|---|---|---|
+| **Length** | How many characters the serial has | `20` |
+| **Begin** | The serial the next drive gets | `26122742000000000001` |
+| **End** | The highest serial the tool may use | `26122742999999999999` |
+| **Mask** | Which digits may change. `#` can change; anything else is fixed. | `26122742############` |
+
+It works this way because factories flash drives in batches. The tool gives the
+first drive the Begin value, then counts up. You're flashing one drive at a
+time, so **Begin is the serial your drive will get**.
+
+After a flash, Begin may already show the next number. Don't rely on it: check
+it against your ledger every time.
+
+### Keep a ledger
+
+Write every serial in [`serial-ledger.csv`](serial-ledger.csv) **before** you
+flash, then update its status afterwards:
+
+```csv
+date,serial,owner_tag,drive,capacity,model,status,notes
+2026-12-27,26122742000000000001,42,Drive A,1TB,PCIe SSD 1TB,PENDING,
+```
+
+| Status | Meaning |
+|---|---|
+| `PENDING` | Reserved, not flashed yet |
+| `LIVE` | On a drive now, and verified |
+| `REPLACED` | Was on a drive that has since been given a new serial |
+| `FAILED` | The flash didn't finish. Don't reuse this serial. |
+
+> **Edit the ledger in Notepad, not Excel.** Excel turns a 20-digit serial into
+> `2.61227E+19` and permanently loses the last digits when you save.
 
 ## Tool settings
 
 ![SM2263XT MP2 V1116A window with two drives detected](images/mptool-window.png)
 
 *SM2263XT MP2 V1116A. Use this image for the layout only: take Begin, End and
-Mask from the section above, and connect just one drive.*
+Mask from the section above, and connect just one target drive.*
+
+The top half holds the values that will be **written**. The list at the bottom
+shows what each drive reports **now**. In this image, the two drives report
+serials ending in `07` and `08`, and Begin is ready to write `09`.
+
+Tick the box beside each field you want to write.
 
 | Field | Value | Notes |
 |---|---|---|
-| Model | `PCIe SSD 1TB` | Any name you like. If you're selling the drive, use its real capacity. |
+| Model | `PCIe SSD 1TB` | Up to 40 characters. Use the drive's real capacity, especially if you might sell it. |
 | Serial No. | `Normal SN` | Leave the dropdown as it is. |
 | Length | `20` | Must match the length of Begin and End. |
 | FW Rev | `SN12347` | Up to 8 characters. |
@@ -145,31 +231,110 @@ Mask from the section above, and connect just one drive.*
 
 ## Flash the drive
 
-1. Shut down the PC and connect only the drive you want to flash.
-2. Start Windows and open the tool as administrator.
-3. Load your config, then enter the next unused serial from your ledger in
-   **Begin**.
-4. Check that **Length** is `20`, **NVMe-SVID** is `126F`, and **End** and
-   **Mask** use the same prefix as Begin.
-5. Click the drive's row to highlight it, and confirm its capacity and current
-   serial.
-6. Click **Start MP** and wait for it to reach 100%. Don't turn off the PC.
-7. Shut down, then start the PC again.
-8. [Verify the result](#verify-the-result), then add the serial to your ledger.
+### 1. Record what the drive is now
+
+Back up its files. Then save its current identity with the read-only script in
+this repo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\read-identity.ps1 > identity-before.txt
+```
+
+Open `identity-before.txt` and check that it lists the drive's serial, model
+and firmware. Keep a copy somewhere other than the drive you're flashing. If
+this is the drive's first flash, it's your only way back to the factory
+identity.
+
+### 2. Leave only the target connected
+
+Shut down, disconnect power and remove every other SSD. Start Windows and
+check what's connected:
+
+```powershell
+Get-Disk | Format-Table Number, FriendlyName, BusType, Size
+```
+
+You should see your target and the drive Windows runs from, and nothing else.
+Identify the target by its **size**, because names can be changed. **If
+anything else is listed, stop and remove it.**
+
+### 3. Reserve a serial
+
+Take the next unused number from your ledger and add it as `PENDING`.
+
+### 4. Fill in the tool
+
+Open the tool as administrator. Click **Scan Device** if the drive isn't
+listed, then enter the [settings above](#tool-settings).
+
+### 5. Check everything once more
+
+Nothing has been written yet. This is the last point where you can back out.
+
+- [ ] Only the target drive is listed, and its capacity is right.
+- [ ] **Begin** is the serial you just reserved.
+- [ ] **End** and **Mask** start with the same 8 digits as Begin.
+- [ ] **Length** is `20`.
+- [ ] **NVMe-SVID** is `126F`.
+- [ ] Your files are backed up.
+
+### 6. Start
+
+Click the drive's row to highlight it, then click **Start MP**. Leave the PC
+alone until the progress reaches 100% and the tool reports a pass.
+
+### 7. Power cycle
+
+Close the tool, shut down and start the PC again. If the old serial still
+shows, shut down fully, disconnect power for a few seconds and try again.
+
+### 8. Verify, then update the ledger
+
+Follow [Verify the result](#verify-the-result). If it matches, change
+`PENDING` to `LIVE`, and mark the drive's previous serial `REPLACED`.
+
+The drive is blank now. Create a partition in **Disk Management** before you
+use it.
+
+**If the flash fails,** mark that serial `FAILED` and start again from step 3
+with the next number.
 
 ## Verify the result
 
-On Linux, run this with `nvme-cli`, replacing `X` with the drive number:
+### On Windows
 
-```sh
-nvme id-ctrl /dev/nvmeXn1
+Run the script again:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\read-identity.ps1
 ```
 
-Check that:
+You should see something like this:
 
-- the model (`mn`), serial (`sn`) and firmware (`fr`) match what you entered;
-- `vid` and `ssvid` are both `126f`;
-- the serial matches your ledger entry.
+    Disk 0  (512 GB)
+      Serial (SN)      26122600000000000007
+      Model (MN)       PCIe SSD 1TB
+      Firmware (FR)    SN12347
+      VID / SSVID      126F / 126F
+      Windows shows    26122600000000000007_00000001.
+
+**Serial (SN)** is the one that matters. It comes straight from the controller.
+**Windows shows** can be different, and that doesn't mean the flash failed:
+[here's why](#why-windows-may-show-a-different-serial).
+
+### On Linux
+
+With `nvme-cli` installed, replace `X` with the drive number:
+
+```sh
+sudo nvme id-ctrl /dev/nvmeXn1
+```
+
+### What to check
+
+- The serial (`sn`) is exactly the one you reserved.
+- The model (`mn`) and firmware (`fr`) match what you entered.
+- `vid` and `ssvid` are both `126f`.
 
 ## Example: before and after
 
@@ -180,9 +345,17 @@ Check that:
 | Disk 0, 512 GB | `26122600000000000003` | `26122600000000000007` |
 | Disk 1, 1 TB | `26122600000000000004` | `26122600000000000008` |
 
-The model (`PCIe SSD 1TB`) and firmware (`SN12347`) are the same in both
-readings. "Before" shows an earlier reflash, not the factory identity. These
-serials also predate the owner digits described above.
+Here's how to read those serials:
+
+- **`261226` stays the same** because every flash happened on 2026-12-26.
+- **The owner digits are `00`** because these drives were flashed before the
+  owner scheme existed. Yours should be `01` to `99`.
+- **The last digit went from 3 to 7, not 3 to 4,** because the numbers in
+  between were used for other flashes. Gaps are fine. Repeats aren't.
+- **The model and firmware didn't change.** The same values were written again,
+  so only the serial looks different.
+
+"Before" is an earlier reflash, not the factory identity.
 
 ## How it works
 
@@ -323,3 +496,28 @@ restore for those.
 | Two drives have the same serial | Begin wasn't changed between flashes | Reflash one with the next unused serial |
 | SSVID reads `2263` | NVMe-SVID was set to the device ID | Set it to `126F` and reflash |
 | Flash fails at 0% | The firmware package doesn't match the NAND | Use a package that supports the drive's NAND |
+
+## Common questions
+
+**Is the change permanent?**
+Yes, until the drive is flashed again. Formatting it or reinstalling Windows
+doesn't bring the old serial back.
+
+**Can I change the serial without losing my files?**
+Assume not. Back up first and treat every flash as a full erase.
+
+**Does this make the drive bigger or newer?**
+No. Capacity, speed and wear depend on the hardware. A new name and reset
+counters only change what the drive reports.
+
+**Why can't two drives share a serial?**
+Windows, backup software and your own ledger use serials to tell drives apart.
+Duplicates can make them treat two drives as one.
+
+**Can I sell a reflashed drive?**
+Name it with its real capacity, and tell the buyer that it was reflashed and
+that its SMART counters were reset. Don't use another brand's name.
+
+**Will the warranty still work?**
+Don't count on it. The serial no longer matches the label or the maker's
+records.
