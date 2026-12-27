@@ -3,6 +3,27 @@
 Rewrite the model, serial, firmware string and controller IDs on an
 SM2263XT-based NVMe drive so it presents as a generic `PCIe SSD`.
 
+## Reference images
+
+### The tool
+
+![SM2263XT MP2 V1116A window with two drives detected](images/mptool-window.png)
+
+SM2263XT MP2 V1116A with Clear SMART checked. This shows the layout; for the
+Begin, End and Mask values to use, follow the serial scheme below.
+
+### Serials before and after
+
+![Controller serials before and after reflashing](images/before-after-serials.png)
+
+| Drive | Before | After |
+|---|---|---|
+| Disk 0, 512 GB | `26122600000000000003` | `26122600000000000007` |
+| Disk 1, 1 TB | `26122600000000000004` | `26122600000000000008` |
+
+Model (`PCIe SSD 1TB`) and firmware (`SN12347`) are the same in both readings.
+"Before" is an earlier reflash, not the factory identity.
+
 ## Before you buy: drive compatibility
 
 > **1. Check the PCI ID first**, before anyone buys a drive.
@@ -110,7 +131,7 @@ Keep a ledger. Never reissue a number.
 | PCI-SSID     | `2263`     | |
 | NVMe-VID     | `126F`     | |
 | NVMe-SVID    | `126F`     | **Must be 126F. `2263` here is the classic mistake** — it lands in the controller's SSVID field and is wrong. |
-| Clear SMART  | off        | On resets hours/wear but drops spare to 0% and raises a critical warning. Clears on next reboot. |
+| Clear SMART  | on         | On resets hours/wear but drops spare to 0% and raises a critical warning. Clears on next reboot. |
 | Unformat     | off        | Off means it formats. |
 | Fix Smart Temperature | `38` | Cosmetic. Pins the reading forever. |
 | Don't power off | on      | |
