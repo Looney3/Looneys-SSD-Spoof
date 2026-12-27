@@ -64,7 +64,7 @@ this list as a starting point, and always confirm the PCI ID.
 
 | Drive | Note |
 |---|---|
-| Patriot P300 | |
+| Patriot P300 | Non-US version only (black PCB); the US version (blue PCB) uses a Phison controller |
 | Mushkin Helix-L | |
 | Mushkin Helix LT | |
 | HP EX900 | |
@@ -76,8 +76,6 @@ this list as a starting point, and always confirm the PCI ID.
 | Smartbuy Jolt SM63X | |
 | AMD Radeon R5 (OEM) | Pulled from prebuilt PCs |
 | Zion NFP03 | |
-| ADATA XPG SX7000 | Some revisions |
-| Crucial P2 | Varies by revision; later units use a different controller |
 | Kingston NV1 | Varies by revision; later units use a different controller |
 
 Many drives from Netac, KingSpec, Kingshare, aigo, Asgard, Hikvision, Teclast
