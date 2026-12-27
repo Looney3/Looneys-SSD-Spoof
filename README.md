@@ -14,6 +14,7 @@ IDs on an NVMe SSD that uses the Silicon Motion SM2263XT controller.
 [Flash the drive](#flash-the-drive) ·
 [Verify the result](#verify-the-result) ·
 [Example](#example-before-and-after) ·
+[How it works](#how-it-works) ·
 [Limitations](#limitations) ·
 [Revert](#revert-to-the-factory-identity) ·
 [Troubleshooting](#troubleshooting)
@@ -182,6 +183,113 @@ Check that:
 The model (`PCIe SSD 1TB`) and firmware (`SN12347`) are the same in both
 readings. "Before" shows an earlier reflash, not the factory identity. These
 serials also predate the owner digits described above.
+
+## How it works
+
+An SSD's identity isn't etched into the controller. The model, serial and
+firmware string are data the firmware hands over when the host asks. Change
+the stored data and the drive introduces itself differently, on any PC and
+under any OS.
+
+### Where the identity lives
+
+At startup the NVMe driver sends an Identify Controller command (opcode `06h`,
+CNS `01h`). The drive answers with a 4,096-byte structure, and the fields sit
+at fixed offsets:
+
+| Bytes | Field | Contents | On the example drives |
+|---|---|---|---|
+| 0–1 | VID | PCI vendor ID | `6F 12` |
+| 2–3 | SSVID | PCI subsystem vendor ID | `6F 12` |
+| 4–23 | SN | Serial, 20 ASCII characters | `26122600000000000007` |
+| 24–63 | MN | Model, 40 ASCII characters | `PCIe SSD 1TB`, padded with spaces |
+| 64–71 | FR | Firmware revision, 8 ASCII characters | `SN12347`, padded with one space |
+| 73–75 | IEEE | Manufacturer OUI | `00 00 00` on Disk 0 |
+
+Most of the tool's rules fall out of this table. The serial scheme is 20 digits
+because SN is 20 bytes. The firmware string stops at 8 characters because FR is
+8 bytes. `126F` shows up in a raw dump as `6F 12` because NVMe integers are
+little-endian.
+
+It also explains the NVMe-SVID trap. SSVID holds a *vendor* ID, and the spec
+wants it to match the subsystem vendor ID in PCI configuration space. `2263` is
+a *device* ID. The tool accepts it happily, and you end up with a drive whose
+two descriptions of itself disagree.
+
+### What the tool does
+
+MP stands for mass production: this is factory software, built to turn bare
+boards into working drives. ISP is in-system programming, the mode in which the
+controller accepts code and configuration from the host instead of behaving
+like a normal disk.
+
+A normal format only touches the logical side of the drive. The MP tool works a
+layer below that, on the firmware's own configuration, and with **Unformat** off
+it also rebuilds the drive's internal layout.
+
+That is what costs you the data. NAND can't be overwritten in place, so the
+controller constantly writes to fresh pages and keeps a map from logical
+addresses to physical ones, called the flash translation layer. Throw that map
+away and whatever is still in the cells has no address. Assume recovery isn't
+an option.
+
+### Why the NAND matters more than the controller
+
+The controller drives the flash directly, so its firmware has to know the
+flash: page and block geometry, plane count, command set, timings, read-retry
+values and how much error correction it needs. Intel N38A and Toshiba BiCS5
+differ on enough of these that firmware for one can't run the other.
+
+The PCI ID tells you which controller you have. It says nothing about the chips
+beside it, which is how two drives with the same `126F:2263` ID can need
+different packages.
+
+The XT is also DRAM-less. It borrows system memory for part of its mapping
+table through NVMe's Host Memory Buffer. Both example drives ask for 64 MiB
+(HMPRE = 16,384 units of 4 KiB). The SM2263EN has its own DRAM, so its firmware
+starts from a different assumption about where the map lives.
+
+### Why Windows may show a different serial
+
+There is more than one identifier in play. SN belongs to the controller. NGUID
+and EUI-64 belong to the *namespace*, the block of storage the controller
+exposes, and come from a separate Identify Namespace structure at bytes 104–119
+and 120–127.
+
+Windows prefers the namespace identifiers when they exist. When they're blank,
+it builds an ID from the vendor ID, model and serial. The two example drives
+land on opposite sides of that:
+
+- **Disk 0** has a zeroed NGUID and EUI-64, so Windows shows an ID based on the
+  controller serial.
+- **Disk 1** has a non-zero NGUID, so Windows shows that instead. The reflash
+  changed its controller serial, but the NGUID stayed the same.
+
+So if Windows shows the wrong serial, the flash hasn't necessarily failed. Read
+SN from Identify Controller before you do it again.
+
+### Why the capacity doesn't change
+
+Capacity isn't a label. It comes from NSZE, a 64-bit block count in the first 8
+bytes of Identify Namespace:
+
+    Disk 0    1,000,215,216 blocks × 512 bytes =   512,110,190,592 bytes
+    Disk 1    2,000,409,264 blocks × 512 bytes = 1,024,209,543,168 bytes
+
+The model name is 40 bytes of text that nothing checks against that number.
+Disk 0 can call itself `PCIe SSD 1TB` all day and still run out of room at
+512 GB.
+
+### What Clear SMART does
+
+SMART data is a log the firmware keeps about itself: hours, power cycles, data
+written, spare blocks, wear. Clearing it resets the counters and leaves the
+flash exactly as worn as it was. A cleared drive showing 1 hour isn't new. It
+has forgotten.
+
+The 0% spare reading fits the same picture. The host works from whatever the
+log says, and a spare value below the drive's threshold sets bit 0 of the
+Critical Warning field.
 
 ## Limitations
 
