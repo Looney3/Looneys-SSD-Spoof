@@ -3,6 +3,59 @@
 Rewrite the model, serial, firmware string and controller IDs on an
 SM2263XT-based NVMe drive so it presents as a generic `PCIe SSD`.
 
+## Before you buy: drive compatibility
+
+> **1. Check the PCI ID first**, before anyone buys a drive.
+>
+> **2. A controller match alone does not guarantee success.** Ask the NAND
+> question too: does the firmware package support this drive's NAND?
+
+### Drive requirements (all must be true)
+
+- **Controller: Silicon Motion SM2263XT.** Not the SM2263EN — same PCI ID,
+  but EN has DRAM and needs an EN firmware package.
+- **PCI ID `126F:2263`.** Check in Device Manager → the drive → Details →
+  Hardware Ids, or run:
+
+  ```powershell
+  Get-PnpDevice | ? {$_.InstanceId -like "*126F&DEV_2263*"}
+  ```
+
+  Longsys-branded ones show `1D97:2263` instead — same silicon, different
+  vendor ID.
+- **NVMe over PCIe 3.0 x4, M.2 2280/2242/2230.** Fitted to a real slot,
+  never a USB adapter.
+- **NAND the firmware package actually supports.** This is the real gate,
+  and it's why the 512 GB BiCS5 drive couldn't go through the N38A package.
+  Controller match is necessary but not sufficient.
+- **Capacity within the package's firmware set.** A 2 TB drive on a
+  1 TB-only package fails.
+- **No vendor-locked firmware** that refuses ISP mode.
+
+### Documented drives
+
+| Drive | Note |
+|---|---|
+| Patriot P300 | |
+| Mushkin Helix-L | |
+| Mushkin Helix LT | |
+| HP EX900 | |
+| Lexar NM600 | |
+| Transcend MTE110S | |
+| GOODRAM PX500 | |
+| Silicon Power P34A60 | |
+| TC SUNBOW NVMe | |
+| Smartbuy Jolt SM63X | |
+| AMD Radeon R5 (OEM) | Pulled from prebuilts |
+| Zion NFP03 | |
+| ADATA XPG SX7000 | Some revisions |
+| Crucial P2 | Revision-dependent — later units use a different controller |
+| Kingston NV1 | Revision-dependent, same reason |
+
+Plus the large unlisted tail: Netac, KingSpec, Kingshare, aigo, Asgard,
+Hikvision, Teclast and most no-name M.2 drives from AliExpress. Any of them
+with `126F:2263` will take a flash if the NAND is supported.
+
 ## Requirements
 
 - A drive with an SM2263XT controller (PCI ID 126F:2263).
