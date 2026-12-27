@@ -1,59 +1,66 @@
-# SM2263XT SSD Identity Reflash — Field Guide
+# SM2263XT SSD Identity Reflash Guide
 
-Rewrite the model, serial, firmware string and controller IDs on an
-SM2263XT-based NVMe drive so it presents as a generic `PCIe SSD`.
+How to change the model name, serial number, firmware string and controller
+IDs on an NVMe SSD that uses the Silicon Motion SM2263XT controller.
 
-## Reference images
+> **⚠️ Flashing erases the drive.** Back up anything you want to keep, and
+> read the safety rules before you open the tool.
 
-### The tool
+**Contents:** [Safety rules](#safety-rules) ·
+[Check compatibility](#check-compatibility) ·
+[What you need](#what-you-need) ·
+[Choose a serial](#choose-a-serial) ·
+[Tool settings](#tool-settings) ·
+[Flash the drive](#flash-the-drive) ·
+[Verify the result](#verify-the-result) ·
+[Example](#example-before-and-after) ·
+[Limitations](#limitations) ·
+[Revert](#revert-to-the-factory-identity) ·
+[Troubleshooting](#troubleshooting)
 
-![SM2263XT MP2 V1116A window with two drives detected](images/mptool-window.png)
+## Safety rules
 
-SM2263XT MP2 V1116A with Clear SMART checked. This shows the layout; for the
-Begin, End and Mask values to use, follow the serial scheme below.
+1. **Disconnect every other SM2263XT drive.** The tool can flash all attached
+   drives, whichever one you select.
+2. **Never flash the drive Windows is running from.**
+3. **Shut down before connecting or removing a drive.** Hot-plugging is
+   unreliable with this tool.
+4. **Record the factory model, serial and firmware before the first flash.**
+   Once overwritten, they can't be read back from the drive.
 
-### Serials before and after
+## Check compatibility
 
-![Controller serials before and after reflashing](images/before-after-serials.png)
+> **Check the PCI ID before you buy a drive.** Then check the NAND: a matching
+> controller alone does not guarantee that the flash will work.
 
-| Drive | Before | After |
-|---|---|---|
-| Disk 0, 512 GB | `26122600000000000003` | `26122600000000000007` |
-| Disk 1, 1 TB | `26122600000000000004` | `26122600000000000008` |
+### Requirements
 
-Model (`PCIe SSD 1TB`) and firmware (`SN12347`) are the same in both readings.
-"Before" is an earlier reflash, not the factory identity.
+The drive must meet all of these:
 
-## Before you buy: drive compatibility
+| Requirement | Details |
+|---|---|
+| **Controller** | Silicon Motion SM2263XT. The SM2263EN shares the same PCI ID, but it has DRAM and needs its own firmware package. |
+| **PCI ID** | `126F:2263`. Longsys-branded drives show `1D97:2263`: same silicon, different vendor ID. |
+| **Interface** | NVMe over PCIe 3.0 x4, in M.2 2280, 2242 or 2230 size. |
+| **NAND** | Supported by your firmware package. This is the most common obstacle: a 512 GB drive with BiCS5 NAND, for example, can't use an N38A package. |
+| **Capacity** | Included in the firmware package. A 2 TB drive fails with a 1 TB-only package. |
+| **Firmware** | Not vendor-locked. The drive must be able to enter ISP mode. |
 
-> **1. Check the PCI ID first**, before anyone buys a drive.
->
-> **2. A controller match alone does not guarantee success.** Ask the NAND
-> question too: does the firmware package support this drive's NAND?
+### Find the PCI ID
 
-### Drive requirements (all must be true)
+In Device Manager, open the drive's controller and go to
+**Properties → Details → Hardware Ids**. Or run this in PowerShell:
 
-- **Controller: Silicon Motion SM2263XT.** Not the SM2263EN — same PCI ID,
-  but EN has DRAM and needs an EN firmware package.
-- **PCI ID `126F:2263`.** Check in Device Manager → the drive → Details →
-  Hardware Ids, or run:
+```powershell
+Get-PnpDevice | ? {$_.InstanceId -like "*126F&DEV_2263*"}
+```
 
-  ```powershell
-  Get-PnpDevice | ? {$_.InstanceId -like "*126F&DEV_2263*"}
-  ```
+For Longsys-branded drives, replace `126F` with `1D97`.
 
-  Longsys-branded ones show `1D97:2263` instead — same silicon, different
-  vendor ID.
-- **NVMe over PCIe 3.0 x4, M.2 2280/2242/2230.** Fitted to a real slot,
-  never a USB adapter.
-- **NAND the firmware package actually supports.** This is the real gate,
-  and it's why the 512 GB BiCS5 drive couldn't go through the N38A package.
-  Controller match is necessary but not sufficient.
-- **Capacity within the package's firmware set.** A 2 TB drive on a
-  1 TB-only package fails.
-- **No vendor-locked firmware** that refuses ISP mode.
+### Drives reported to use this controller
 
-### Documented drives
+Manufacturers often change controllers without changing the model name. Use
+this list as a starting point, and always confirm the PCI ID.
 
 | Drive | Note |
 |---|---|
@@ -67,120 +74,146 @@ Model (`PCIe SSD 1TB`) and firmware (`SN12347`) are the same in both readings.
 | Silicon Power P34A60 | |
 | TC SUNBOW NVMe | |
 | Smartbuy Jolt SM63X | |
-| AMD Radeon R5 (OEM) | Pulled from prebuilts |
+| AMD Radeon R5 (OEM) | Pulled from prebuilt PCs |
 | Zion NFP03 | |
 | ADATA XPG SX7000 | Some revisions |
-| Crucial P2 | Revision-dependent — later units use a different controller |
-| Kingston NV1 | Revision-dependent, same reason |
+| Crucial P2 | Varies by revision; later units use a different controller |
+| Kingston NV1 | Varies by revision; later units use a different controller |
 
-Plus the large unlisted tail: Netac, KingSpec, Kingshare, aigo, Asgard,
-Hikvision, Teclast and most no-name M.2 drives from AliExpress. Any of them
-with `126F:2263` will take a flash if the NAND is supported.
+Many drives from Netac, KingSpec, Kingshare, aigo, Asgard, Hikvision, Teclast
+and unbranded AliExpress sellers also use it. If the PCI ID is `126F:2263` and
+the NAND is supported, the drive should be flashable.
 
-## Requirements
+## What you need
 
-- A drive with an SM2263XT controller (PCI ID 126F:2263).
-- A dedicated Windows install you don't mind wiping.
-- `SM2263XT_MP2` V1116A or newer.
-- The drive fitted directly to a SATA/M.2 slot, NOT through a USB adapter.
+- A compatible SM2263XT drive.
+- An M.2 slot that supports NVMe (PCIe). SATA-only slots and USB adapters
+  won't work.
+- A separate Windows installation that you don't mind wiping.
+- `SM2263XT_MP2` version V1116A or newer.
 
-## Non-negotiable safety rules
+## Choose a serial
 
-1. **Remove every other drive** before flashing. The tool flashes all
-   attached drives regardless of what you select.
-2. **Never select the drive Windows boots from.**
-3. Power off between fitting drives. Hot-plug is unreliable here.
-4. Record the factory model, serial and firmware BEFORE the first flash.
-   Once overwritten they are gone.
-
-## Serial scheme
-
-20 characters, all digits:
+Each serial is 20 digits long and has three parts:
 
     YYMMDD  OO  NNNNNNNNNNNN
     └────┘  └┘  └──────────┘
     date    owner  counter
 
-- `OO` = pick any 2 digits 01-99. Yours alone.
-- Counter starts at `000000000001` and increments per drive.
-- The whole prefix goes **literally** into the Mask, so it stays fixed and
-  a batch can never spill into another prefix.
+- **Date:** the day you flash the drive.
+- **Owner:** any two digits from `01` to `99`. Pick one pair and keep it.
+- **Counter:** starts at `000000000001` and goes up by one for each drive.
 
-Example, date 2026-12-27, owner 42:
+For example, for owner 42 on 2026-12-27:
 
-| Field  | Value                  |
-|--------|------------------------|
-| Length | `20`                   |
-| Begin  | `26122742000000000001` |
-| End    | `26122742999999999999` |
-| Mask   | `26122742############` |
+| Field | Value |
+|---|---|
+| Length | `20` |
+| Begin | `26122742000000000001` |
+| End | `26122742999999999999` |
+| Mask | `26122742############` |
 
-Keep a ledger. Never reissue a number.
+Enter the date and owner digits in the Mask exactly as shown. This locks the
+prefix so that only the counter can change.
 
-## Fields
+Record every serial in [`serial-ledger.csv`](serial-ledger.csv), and never use
+the same one twice.
 
-| Field        | Value      | Notes |
-|--------------|------------|-------|
-| Model        | `PCIe SSD 1TB` | Or any string you like. Match it to the real capacity if selling. |
-| Serial No.   | `Normal SN` | Dropdown. Leave as-is. |
-| Length       | `20`       | Must equal the Begin/End length. |
-| FW Rev       | `SN12347`  | Any 8 characters. |
-| PCI-VID      | `126F`     | Silicon Motion. |
-| PCI-DID      | `2263`     | SM2263XT. |
-| PCI-SVID     | `126F`     | |
-| PCI-SSID     | `2263`     | |
-| NVMe-VID     | `126F`     | |
-| NVMe-SVID    | `126F`     | **Must be 126F. `2263` here is the classic mistake** — it lands in the controller's SSVID field and is wrong. |
-| Clear SMART  | on         | On resets hours/wear but drops spare to 0% and raises a critical warning. Clears on next reboot. |
-| Unformat     | off        | Off means it formats. |
-| Fix Smart Temperature | `38` | Cosmetic. Pins the reading forever. |
-| Don't power off | on      | |
-| Enable BarCode | off      | |
+## Tool settings
 
-## Procedure
+![SM2263XT MP2 V1116A window with two drives detected](images/mptool-window.png)
 
-1. Power off. Fit the target drive only.
-2. Boot. Open the tool.
-3. Load the config, then set **Begin** by hand from your ledger.
-4. Check NVMe-SVID is `126F` and Length is `20`. This is where it goes wrong.
-5. Click the drive row so it highlights.
-6. **Start MP.** Wait for completion.
-7. Power off, reboot.
-8. Verify (below) before the drive goes back into service.
+*SM2263XT MP2 V1116A. Use this image for the layout only: take Begin, End and
+Mask from the section above, and connect just one drive.*
 
-## Verify
+| Field | Value | Notes |
+|---|---|---|
+| Model | `PCIe SSD 1TB` | Any name you like. If you're selling the drive, use its real capacity. |
+| Serial No. | `Normal SN` | Leave the dropdown as it is. |
+| Length | `20` | Must match the length of Begin and End. |
+| FW Rev | `SN12347` | Up to 8 characters. |
+| PCI-VID | `126F` | Silicon Motion |
+| PCI-DID | `2263` | SM2263XT |
+| PCI-SVID | `126F` | |
+| PCI-SSID | `2263` | |
+| NVMe-VID | `126F` | |
+| NVMe-SVID | `126F` | **Not `2263`.** This is the most common mistake, and it gives the controller the wrong SSVID. |
+| Clear SMART | On | Resets the hours and wear data. Spare may read 0% with a critical warning until the next reboot. |
+| Unformat | Off | Off means the drive **is** formatted. |
+| Fix Smart Temperature | `38` | Cosmetic. The drive will always report this temperature, even if it overheats. |
+| Don't power off | On | |
+| Enable BarCode Input | Off | |
 
-    nvme id-ctrl /dev/nvmeXn1
+## Flash the drive
 
-Expect: Model, SN, FR as set; `vid 126f`, `ssvid 126f`.
+1. Shut down the PC and connect only the drive you want to flash.
+2. Start Windows and open the tool as administrator.
+3. Load your config, then enter the next unused serial from your ledger in
+   **Begin**.
+4. Check that **Length** is `20`, **NVMe-SVID** is `126F`, and **End** and
+   **Mask** use the same prefix as Begin.
+5. Click the drive's row to highlight it, and confirm its capacity and current
+   serial.
+6. Click **Start MP** and wait for it to reach 100%. Don't turn off the PC.
+7. Shut down, then start the PC again.
+8. [Verify the result](#verify-the-result), then add the serial to your ledger.
 
-Confirm the serial on the drive matches your ledger entry.
+## Verify the result
 
-## Expected residue
+On Linux, run this with `nvme-cli`, replacing `X` with the drive number:
 
-These cannot be set with this tool and will read as follows:
+```sh
+nvme id-ctrl /dev/nvmeXn1
+```
 
-- IEEE OUI — often `000000`
-- NGUID / EUI-64 — all zeros
-- SUBNQN — a stock `nqn.*.siliconmotion` string on some firmware
-- Power states — PS0 only, no APST
-- Firmware slots — 1
-- Namespace management — absent, so **capacity cannot be changed**
+Check that:
 
-A 512 GB drive labelled `1TB` still reports 512,110,190,592 bytes. Tell
-drives apart by size, not by name.
+- the model (`mn`), serial (`sn`) and firmware (`fr`) match what you entered;
+- `vid` and `ssvid` are both `126f`;
+- the serial matches your ledger entry.
 
-## Revert
+## Example: before and after
 
-Reflash with the factory model/serial/firmware. No OUI or NGUID to restore
-if the drive shipped without them.
+![Controller serials before and after reflashing](images/before-after-serials.png)
+
+| Drive | Before | After |
+|---|---|---|
+| Disk 0, 512 GB | `26122600000000000003` | `26122600000000000007` |
+| Disk 1, 1 TB | `26122600000000000004` | `26122600000000000008` |
+
+The model (`PCIe SSD 1TB`) and firmware (`SN12347`) are the same in both
+readings. "Before" shows an earlier reflash, not the factory identity. These
+serials also predate the owner digits described above.
+
+## Limitations
+
+This tool can't change the following:
+
+| Item | What you'll usually see |
+|---|---|
+| IEEE OUI | Often `000000` |
+| NGUID / EUI-64 | Often all zeros |
+| SUBNQN | A stock `nqn.*.siliconmotion` string on some firmware |
+| Power states | PS0 only, no APST |
+| Firmware slots | 1 |
+| Namespace management | Not supported, so **the capacity can't be changed** |
+
+Renaming a drive doesn't change its size. A 512 GB drive named `1TB` still
+reports 512,110,190,592 bytes, so tell drives apart by capacity, not by name.
+
+## Revert to the factory identity
+
+Flash the drive again with the factory model, serial and firmware string you
+recorded. Set **Length** to match the factory serial, which may not be 20
+characters. If the drive shipped without an OUI or NGUID, there is nothing to
+restore for those.
 
 ## Troubleshooting
 
-| Symptom | Cause |
-|---|---|
-| Drive not listed | Not in ISP mode, or behind a USB adapter |
-| Spare 0%, critical warning | Clear SMART was ticked. Reboot. |
-| Two drives, same serial | Begin not changed between runs |
-| SSVID reads `2263` | NVMe-SVID left at the DID value |
-| Flash fails at 0% | Wrong flash profile for the chips |
+| Problem | Likely cause | What to do |
+|---|---|---|
+| Drive isn't listed | It isn't in ISP mode, or it's in a USB adapter | Fit it in an M.2 NVMe slot and scan again |
+| Spare is 0% with a critical warning | Clear SMART was on | Reboot and check again |
+| Two drives have the same serial | Begin wasn't changed between flashes | Reflash one with the next unused serial |
+| SSVID reads `2263` | NVMe-SVID was set to the device ID | Set it to `126F` and reflash |
+| Flash fails at 0% | The firmware package doesn't match the NAND | Use a package that supports the drive's NAND |
