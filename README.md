@@ -1,82 +1,93 @@
-# SM2263XT SSD Identity Reflash Guide
+<p align="center">
+  <img src="images/banner.png" alt="Looney's SSD Spoof: rewrite the identity of an SM2263XT NVMe drive" width="100%">
+</p>
 
-How to change the model name, serial number, firmware string and controller
-IDs on an NVMe SSD that uses the Silicon Motion SM2263XT controller, and what
-is actually happening when you do.
+<p align="center">
+  <img src="https://img.shields.io/badge/controller-SM2263XT-7C5CFF?style=for-the-badge" alt="Controller: SM2263XT">
+  <img src="https://img.shields.io/badge/interface-NVMe-4A30B8?style=for-the-badge" alt="Interface: NVMe">
+  <img src="https://img.shields.io/badge/platform-Windows-1f1f2e?style=for-the-badge" alt="Platform: Windows">
+  <img src="https://img.shields.io/badge/tool-MP2_V1116A-9880FF?style=for-the-badge" alt="Tool: MP2 V1116A">
+</p>
 
-> **⚠️ Flashing erases the drive.** Back up anything you want to keep, and
-> read the safety rules before you open the tool.
+# 🛸 Looney's SSD Spoof
 
-**Understand it:** [The short version](#the-short-version) ·
-[What changes](#what-changes-and-what-doesnt) ·
-[How it works](#how-it-works) ·
-[Limitations](#limitations)
+**Your SSD's serial number is just a setting. Here's how to change it.**
 
-**Do it:** [Safety rules](#safety-rules) ·
-[Check compatibility](#check-compatibility) ·
-[What you need](#what-you-need) ·
-[Choose a serial](#choose-a-serial) ·
-[Tool settings](#tool-settings) ·
-[Flash the drive](#flash-the-drive) ·
-[Verify the result](#verify-the-result)
+This guide rewrites the serial, model name, firmware string and controller IDs
+on NVMe drives with the Silicon Motion SM2263XT controller. It covers every
+click, then shows you what's happening inside the drive, down to the byte.
 
-**Get help:** [Example](#example-before-and-after) ·
-[Revert](#revert-to-the-factory-identity) ·
-[Troubleshooting](#troubleshooting) ·
-[Common questions](#common-questions) ·
-[MP2 doesn't work with my drive](#compatible-drive-but-mp2-doesnt-work)
+> [!CAUTION]
+> **Flashing erases the drive.** Back up anything you want to keep, and read
+> the [safety rules](#-safety-rules) before you open the tool.
 
-## The short version
+| 🧠 Understand it | 🚀 Do it | 🆘 Get help |
+|---|---|---|
+| [The short version](#-the-short-version) | [Safety rules](#-safety-rules) | [Troubleshooting](#-troubleshooting) |
+| [What changes](#-what-changes-and-what-doesnt) | [Check compatibility](#-check-compatibility) | [Common questions](#-common-questions) |
+| [Before and after](#-example-before-and-after) | [What you need](#-what-you-need) | [Go back to factory](#-revert-to-the-factory-identity) |
+| [How it works](#-how-it-works) | [Choose a serial](#-choose-a-serial) | [MP2 won't flash my drive](#-compatible-drive-but-mp2-doesnt-work) |
+| [Limitations](#-limitations) | [Tool settings](#-tool-settings) | |
+| | [Flash the drive](#-flash-the-drive) | |
+| | [Verify the result](#-verify-the-result) | |
 
-Your PC doesn't look up a drive's serial number anywhere. It asks the drive,
-and the drive answers from settings stored alongside its firmware. The
-manufacturer wrote those settings at the factory with a tool like this one.
-You're running the same step again with different values.
+## ⚡ The short version
+
+When Windows wants a drive's serial number, it asks the drive. The drive
+answers with whatever is stored in its settings.
+
+The factory wrote those settings with a tool like this one. You're running the
+same step again, with your own values.
 
 ```mermaid
 flowchart LR
-    A[You type a serial<br>into Begin] --> B[Start MP writes it<br>to the drive]
-    B --> C[Power cycle:<br>the drive reloads<br>its settings]
-    C --> D[Windows asks:<br>who are you?]
-    D --> E[The drive answers<br>with the new serial]
+    A[⌨️ You type a serial<br>into Begin] --> B[💾 Start MP writes it<br>to the drive]
+    B --> C[🔌 Power cycle:<br>the drive reloads<br>its settings]
+    C --> D[🖥️ Windows asks:<br>who are you?]
+    D --> E[✨ The drive answers<br>with the new serial]
 ```
 
-The change is stored on the drive itself. It stays after a reboot, a Windows
-reinstall or a move to another PC, until someone flashes the drive again.
+The new identity lives on the drive itself. Reboot, reinstall Windows, move it
+to another PC: it stays until someone flashes the drive again.
 
-## What changes and what doesn't
+## 🔄 What changes and what doesn't
 
 | | After flashing |
 |---|---|
-| Controller serial number | **Changes** to the value in Begin |
-| Model name | **Changes** to whatever you enter |
-| Firmware string | **Changes**, but only the text. It doesn't make the firmware newer. |
-| PCI and NVMe vendor/device IDs | **Change** to the values you enter |
-| SMART counters | **Reset** if Clear SMART is on |
-| Your files and partitions | **Erased** |
-| Real capacity | Stays the same |
-| Wear on the flash chips | Stays the same |
-| Namespace IDs (NGUID, EUI-64) | Not set by this tool |
-| The label on the drive | Stays the same, so it no longer matches |
+| 🔢 Controller serial number | ✅ **Changes** to the value in Begin |
+| 🏷️ Model name | ✅ **Changes** to whatever you enter |
+| 📝 Firmware string | ✅ **Changes**, but only the text. The firmware isn't any newer. |
+| 🪪 PCI and NVMe vendor/device IDs | ✅ **Change** to the values you enter |
+| 📊 SMART counters | 🔄 **Reset** if Clear SMART is on |
+| 📁 Your files and partitions | 💥 **Erased** |
+| 📦 Real capacity | ❌ Stays the same |
+| 🔋 Wear on the flash chips | ❌ Stays the same |
+| 🧬 Namespace IDs (NGUID, EUI-64) | ❌ Not set by this tool |
+| 🩹 The label on the drive | ❌ Stays the same, so it no longer matches |
 
-## Safety rules
+## 🛑 Safety rules
 
-1. **Disconnect every other SSD.** The tool can flash all attached drives,
+> [!WARNING]
+> Most disasters with this tool come down to flashing the wrong drive. These
+> five rules prevent that.
+
+1. 🔌 **Disconnect every other SSD.** The tool can flash all attached drives,
    whichever one you select. Deselecting a drive in the window isn't enough:
    one run has been seen writing to two drives.
-2. **Never flash the drive Windows is running from.** If you start Windows from
-   a USB drive, that one stays connected, but never select it.
-3. **Shut down before connecting or removing a drive.** Hot-plugging is
+2. 🪟 **Never flash the drive Windows is running from.** If you start Windows
+   from a USB drive, that one stays connected, but never select it.
+3. 📴 **Shut down before connecting or removing a drive.** Hot-plugging is
    unreliable with this tool.
-4. **Record the factory model, serial and firmware before the first flash.**
+4. 📝 **Record the factory model, serial and firmware before the first flash.**
    Once overwritten, they can't be read back from the drive.
-5. **Don't cut power during a flash.** An interrupted write can leave the drive
-   unusable until it's successfully flashed again.
+5. ⚡ **Don't cut power during a flash.** An interrupted write can leave the
+   drive unusable until it's successfully flashed again.
 
-## Check compatibility
+## 🔍 Check compatibility
 
+> [!IMPORTANT]
 > **Check the PCI ID before you buy a drive.** Then check the NAND: a matching
-> controller alone does not guarantee that the flash will work.
+> controller gets you halfway, not all the way.
 
 ### Requirements
 
@@ -127,7 +138,7 @@ Many drives from Netac, KingSpec, Kingshare, aigo, Asgard, Hikvision, Teclast
 and unbranded AliExpress sellers also use it. If the PCI ID is `126F:2263` and
 the NAND is supported, the drive should be flashable.
 
-## What you need
+## 🧰 What you need
 
 - A compatible SM2263XT drive.
 - An M.2 slot that supports NVMe (PCIe). SATA-only slots and USB adapters
@@ -164,14 +175,15 @@ A match means it's the same file, not that the file is safe. A different hash
 may just mean a different version. Either way, scan it and run it only on the
 separate Windows installation.
 
+> [!TIP]
 > **Already have a compatible drive, but MP2 won't flash it?** See
-> [Compatible drive, but MP2 doesn't work?](#compatible-drive-but-mp2-doesnt-work)
+> [Compatible drive, but MP2 doesn't work?](#-compatible-drive-but-mp2-doesnt-work)
 > at the bottom for the other tools and which NAND each one needs.
 
-## Choose a serial
+## 🔢 Choose a serial
 
-The tool will write any serial you give it, so you need a system that never
-produces the same one twice. This guide uses 20 digits in three parts:
+The tool will write any serial you give it, so the hard part is never using the
+same one twice. This guide solves that with 20 digits in three parts:
 
     26 12 27   42   000000000001
     └──────┘   └┘   └──────────┘
@@ -229,10 +241,11 @@ date,serial,owner_tag,drive,capacity,model,status,notes
 | `REPLACED` | Was on a drive that has since been given a new serial |
 | `FAILED` | The flash didn't finish. Don't reuse this serial. |
 
+> [!WARNING]
 > **Edit the ledger in Notepad, not Excel.** Excel turns a 20-digit serial into
 > `2.61227E+19` and permanently loses the last digits when you save.
 
-## Tool settings
+## 🔧 Tool settings
 
 ![SM2263XT MP2 V1116A window with two drives detected](images/mptool-window.png)
 
@@ -263,7 +276,7 @@ Tick the box beside each field you want to write.
 | Don't power off | On | |
 | Enable BarCode Input | Off | |
 
-## Flash the drive
+## 🚀 Flash the drive
 
 ### 1. Record what the drive is now
 
@@ -299,11 +312,12 @@ Take the next unused number from your ledger and add it as `PENDING`.
 ### 4. Fill in the tool
 
 Open the tool as administrator. Click **Scan Device** if the drive isn't
-listed, then enter the [settings above](#tool-settings).
+listed, then enter the [settings above](#-tool-settings).
 
 ### 5. Check everything once more
 
-Nothing has been written yet. This is the last point where you can back out.
+🛑 **Stop here for a second.** Nothing has been written yet, and this is the last
+point where you can back out.
 
 - [ ] Only the target drive is listed, and its capacity is right.
 - [ ] **Begin** is the serial you just reserved.
@@ -324,16 +338,17 @@ shows, shut down fully, disconnect power for a few seconds and try again.
 
 ### 8. Verify, then update the ledger
 
-Follow [Verify the result](#verify-the-result). If it matches, change
+Follow [Verify the result](#-verify-the-result). If it matches, change
 `PENDING` to `LIVE`, and mark the drive's previous serial `REPLACED`.
 
 The drive is blank now. Create a partition in **Disk Management** before you
 use it.
 
-**If the flash fails,** mark that serial `FAILED` and start again from step 3
-with the next number.
+> [!TIP]
+> **Flash failed?** Mark that serial `FAILED` and start again from step 3 with
+> the next number.
 
-## Verify the result
+## ✅ Verify the result
 
 ### On Windows
 
@@ -370,7 +385,7 @@ sudo nvme id-ctrl /dev/nvmeXn1
 - The model (`mn`) and firmware (`fr`) match what you entered.
 - `vid` and `ssvid` are both `126f`.
 
-## Example: before and after
+## 📸 Example: before and after
 
 ![Controller serials before and after reflashing](images/before-after-serials.png)
 
@@ -391,7 +406,7 @@ Here's how to read those serials:
 
 "Before" is an earlier reflash, not the factory identity.
 
-## How it works
+## 🧠 How it works
 
 An SSD's identity isn't etched into the controller. The model, serial and
 firmware string are data the firmware hands over when the host asks. Change
@@ -498,7 +513,7 @@ The 0% spare reading fits the same picture. The host works from whatever the
 log says, and a spare value below the drive's threshold sets bit 0 of the
 Critical Warning field.
 
-## Limitations
+## 🚧 Limitations
 
 This tool can't change the following:
 
@@ -514,14 +529,14 @@ This tool can't change the following:
 Renaming a drive doesn't change its size. A 512 GB drive named `1TB` still
 reports 512,110,190,592 bytes, so tell drives apart by capacity, not by name.
 
-## Revert to the factory identity
+## ⏪ Revert to the factory identity
 
 Flash the drive again with the factory model, serial and firmware string you
 recorded. Set **Length** to match the factory serial, which may not be 20
 characters. If the drive shipped without an OUI or NGUID, there is nothing to
 restore for those.
 
-## Troubleshooting
+## 🩹 Troubleshooting
 
 | Problem | Likely cause | What to do |
 |---|---|---|
@@ -531,7 +546,7 @@ restore for those.
 | SSVID reads `2263` | NVMe-SVID was set to the device ID | Set it to `126F` and reflash |
 | Flash fails at 0% | The firmware package doesn't match the NAND | Use a package that supports the drive's NAND |
 
-## Common questions
+## 💬 Common questions
 
 **Is the change permanent?**
 Yes, until the drive is flashed again. Formatting it or reinstalling Windows
@@ -556,10 +571,11 @@ that its SMART counters were reset. Don't use another brand's name.
 Don't count on it. The serial no longer matches the label or the maker's
 records.
 
-## Compatible drive, but MP2 doesn't work?
+## 🆘 Compatible drive, but MP2 doesn't work?
 
-**Read this only if you already have an SM2263XT drive and the easy tool (MP2)
-won't flash it.** If MP2 works for you, you don't need anything here.
+> [!NOTE]
+> **Read this only if you already have an SM2263XT drive and the easy tool (MP2)
+> won't flash it.** If MP2 works for you, you're done. Go enjoy your drive.
 
 The fallback is **MPTool**, the full production tool. There isn't one MPTool
 for every drive. There are dozens of packages, each built for particular flash
@@ -654,6 +670,7 @@ The file name tells you what you're getting:
 
 ![How to read an MPTool package name](images/package-name.png)
 
+> [!CAUTION]
 > These are third-party sites, not official Silicon Motion downloads. Scan
 > everything before you run it.
 
@@ -661,7 +678,7 @@ The file name tells you what you're getting:
 
 Button names vary a little between versions, but the process is the same.
 
-1. Follow the [safety rules](#safety-rules): back up, shut down, and leave only
+1. Follow the [safety rules](#-safety-rules): back up, shut down, and leave only
    the target drive and your Windows drive connected.
 2. Extract the package to a short path with no spaces, such as `C:\SMI`. Long
    paths can cause file-copy errors.
@@ -680,7 +697,7 @@ Button names vary a little between versions, but the process is the same.
 7. Save the config, go back to the main tab and start. Don't cut power, even if
    it seems slow: this can take much longer than MP2.
 8. When it reports a pass, shut down, start again and
-   [verify the result](#verify-the-result).
+   [verify the result](#-verify-the-result).
 
 ### Example package: Intel N38A
 
@@ -713,3 +730,7 @@ need another package.
 | It says the flash isn't supported | The package doesn't match your NAND. Go back to step 1. |
 | "Can't copy file" error | Move the tool to a short path with no spaces, and check that your antivirus hasn't removed any files. |
 | It fails partway through | Don't switch to a random package. Confirm the Flash ID, then try another version for the **same** NAND. |
+
+---
+
+<p align="center"><b>Back up first. Check the drive twice. Flash once.</b></p>
