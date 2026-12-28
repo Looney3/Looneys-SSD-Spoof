@@ -877,18 +877,18 @@ need another package.
 | HP EX900 | SM2263XT | B− | ✅ Yes, with MP2 | Old, low stock |
 | KingSpec NE series | SM2263XT reported, varies | B− | ✅ With MP2, if it's the SM2263XT version | Only one source names the controller. Check the PCI ID. |
 
-### Tier B: possible, but not with MP2
+### Tier B: possible, but not with this guide's MP2
 
-These need a different tool made for their controller. This guide doesn't cover those tools, and they haven't
-been tested for it.
+These need a different tool made for their controller, [listed below](#read-and-write-tools-for-drives-that-dont-use-mp2).
+None of them were tested for this guide.
 
 | Drive | Controller | Rating | Serial can be changed? | Notes |
 |---|---|---|---|---|
 | Fanxiang S500 Pro | Maxio MAP1202 | B | 🟡 With a MAP1202 tool | Reported working by [another project](https://github.com/dom0ng/map1202) |
 | Asgard AN3 | Maxio MAP1202 | B− | 🟡 With a MAP1202 tool | Same controller, not confirmed on this drive |
 | Netac NV3000 | Maxio MAP1202 or Realtek RTS5766DL | B− | 🟡 Depends on the version | Check the controller first |
-| HP EX950 | SM2262EN | B | 🟡 With an SM2262EN MPTool | Has DRAM. The package must match the NAND. |
-| Mushkin Pilot-E | SM2262EN | B | 🟡 With an SM2262EN MPTool | Same controller, scarcer |
+| HP EX950 | SM2262EN | B | 🟡 With the SM2262EN's own MP2 or MPTool | Has DRAM. The package must match the NAND. |
+| Mushkin Pilot-E | SM2262EN | B | 🟡 With the SM2262EN's own MP2 or MPTool | Same controller, scarcer |
 | ADATA SX8200 Pro | SM2262EN or SM2262G | C | 🟡 With a matching MPTool | Controller and NAND changed several times |
 | ADATA Swordfish / XPG SX6000 Lite | Realtek RTS5763DL | C+ | 🟡 With Realtek's tools | Not confirmed on these drives |
 | Silicon Power P34A80 | Phison E12 or Realtek RTS5762 | C+ | 🟡 Realtek version only | No serial tool found for the Phison version |
@@ -903,6 +903,45 @@ been tested for it.
 | WD SN520 | WD's own controller | Skip | ❌ No tool found | Not an SM2263XT |
 | Netac NV5000 | Phison E16 or TenaFe TC2200 | Skip | ❌ No tool found | Not Maxio. The NV5000-T is a separate model. |
 | Any other Phison E13T / E15T drive | Phison | Skip | ❌ No tool found | The E13T reset tool wipes a drive. It isn't a serial editor. |
+
+### Read and write tools for drives that don't use MP2
+
+- **Read** tools show the controller and memory chips. Run one first. It tells you which write tool you need.
+- **Write** tools can change the serial and model, or are the factory tools for that controller.
+
+| Drive | Controller | Read with | Write with |
+|---|---|---|---|
+| Fanxiang S500 Pro | MAP1202 | [maxio_nvme_fid](https://www.usbdev.ru/files/maxio/maxionvmefid/) | [map1202](https://github.com/dom0ng/map1202), or a [MAP1202 MPTool](https://nandhub.com/en/MPTool/Maxio/MAP1202/) |
+| Asgard AN3 | MAP1202 | [maxio_nvme_fid](https://www.usbdev.ru/files/maxio/maxionvmefid/) | [map1202](https://github.com/dom0ng/map1202), or a [MAP1202 MPTool](https://nandhub.com/en/MPTool/Maxio/MAP1202/) |
+| Netac NV3000 | MAP1202 | [maxio_nvme_fid](https://www.usbdev.ru/files/maxio/maxionvmefid/) | [map1202](https://github.com/dom0ng/map1202), or a [MAP1202 MPTool](https://nandhub.com/en/MPTool/Maxio/MAP1202/) |
+| Netac NV3000 | RTS5766DL | [rtl_nvme_flash_id](https://www.usbdev.ru/files/realtek/rtlnvmeflashid/) | SSDMP for the RTS5766DL (see [this thread](https://www.usbdev.ru/f/index.php?topic=12584.0)) |
+| HP EX950 | SM2262EN | [smi_nvme_flash_id](https://www.usbdev.ru/files/smi/sminvmeflashid/) | SM2262EN MP2 (listed on [this page](https://www.usbdev.ru/files/smi/)), or the [SM2262EN MPTool](https://www.usbdev.ru/files/smi/sm2262enmptool/) |
+| Mushkin Pilot-E | SM2262EN | [smi_nvme_flash_id](https://www.usbdev.ru/files/smi/sminvmeflashid/) | SM2262EN MP2 (listed on [this page](https://www.usbdev.ru/files/smi/)), or the [SM2262EN MPTool](https://www.usbdev.ru/files/smi/sm2262enmptool/) |
+| ADATA SX8200 Pro | SM2262EN | [smi_nvme_flash_id](https://www.usbdev.ru/files/smi/sminvmeflashid/) | SM2262EN MP2 (listed on [this page](https://www.usbdev.ru/files/smi/)), or the [SM2262EN MPTool](https://www.usbdev.ru/files/smi/sm2262enmptool/) |
+| ADATA SX8200 Pro | SM2262G | [smi_nvme_flash_id](https://www.usbdev.ru/files/smi/sminvmeflashid/) | Not confirmed. Don't assume the SM2262EN tools fit. |
+| ADATA Swordfish / XPG SX6000 Lite | RTS5763DL | [rtl_nvme_flash_id](https://www.usbdev.ru/files/realtek/rtlnvmeflashid/) | [Realtek SSDtoolkits](https://www.usbdev.ru/files/realtek/realtekssdtoolkits/), or the [RTS5763DL MPTool](https://www.usbdev.ru/files/realtek/rts5763dlssdmp/) |
+| Silicon Power P34A80 | RTS5762 | [rtl_nvme_flash_id](https://www.usbdev.ru/files/realtek/rtlnvmeflashid/) | [Realtek SSDtoolkits](https://www.usbdev.ru/files/realtek/realtekssdtoolkits/) |
+| Silicon Power P34A80 | Phison E12 | [phison_nvme_flash_id2](https://www.usbdev.ru/files/phison/phisonnvmeflashid2/) | ❌ None found |
+| Fanxiang S690Q | RTS5772DL | [ssd-flash-id](https://github.com/pseudolabel/ssd-flash-id) (Linux) | An MPTool exists, but no open download was found |
+| Movespeed 1 TB | MAP1602 | [maxio_nvme_fid](https://www.usbdev.ru/files/maxio/maxionvmefid/) | [MAP1602 MPTool](https://www.usbdev.ru/files/maxio/map1602mptool/) |
+| KingFast / Kootion / Kingdata | Often Yeestor YS9205 | Check the PCI ID first | [YS9205 MPTool](https://www.usbdev.ru/files/silicongo/), only if it's a YS9205 |
+| Crucial P2 | Phison E13T | [phison_nvme_flash_id2](https://www.usbdev.ru/files/phison/phisonnvmeflashid2/) | ❌ None found |
+| Kingston NV1 / Patriot P300, Phison versions | Phison E13T | [phison_nvme_flash_id2](https://www.usbdev.ru/files/phison/phisonnvmeflashid2/) | ❌ None found |
+| Other Phison E15T drives | Phison E15T | [phison_e7_flash_id](https://www.usbdev.ru/files/phison/phisone7flashid/) | ❌ None found |
+| Netac NV5000 | Phison E16 | [phison_nvme_flash_id2](https://www.usbdev.ru/files/phison/phisonnvmeflashid2/) | ❌ None found |
+| Netac NV5000 | TenaFe TC2200 | [tenafe_nvme_flash_id](https://www.usbdev.ru/files/tenafe/tenafenvmeflashid/). Doesn't work on every firmware. | ❌ None found |
+| WD SN520 | WD's own | Only the basics, with [`nvme id-ctrl`](#on-linux) | ❌ None found |
+
+On Linux, [ssd-flash-id](https://github.com/pseudolabel/ssd-flash-id) reads the Silicon Motion, Maxio, Realtek and TenaFe controllers above, and the
+Phison E12 and E16.
+
+> [!CAUTION]
+> **None of these were tested for this guide.** Back up first and expect the drive to be **erased**.
+> - An MPTool must match the drive's **memory chips** as well as its controller. The wrong one can kill the drive.
+> - Some need their own driver, a USB adapter, or two contacts on the board bridged.
+> - These are third-party downloads, not official ones, and most pages are in Russian. Scan everything and use your
+>   separate spoofing Windows.
+> - The `map1202` tool only accepts serials up to 13 characters, so this guide's 20-digit serials won't fit.
 
 ---
 
