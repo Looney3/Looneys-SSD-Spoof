@@ -35,6 +35,7 @@ click, then shows you what's happening inside the drive, down to the byte.
 | [How it works](#-how-it-works) | [Choose a serial](#-choose-a-serial) | [MP2 won't flash my drive](#-compatible-drive-but-mp2-doesnt-work) |
 | [Limitations](#-limitations) | [Tool settings](#-tool-settings) | |
 | | [Flash the drive](#-flash-the-drive) | |
+| | [SSD Identifiers](#-ssd-identifiers) | |
 | | [Verify the result](#-verify-the-result) | |
 
 ## ⚡ The short version
@@ -77,11 +78,12 @@ to another PC: it stays until someone flashes the drive again.
 > Most disasters with this tool come down to flashing the wrong drive. These
 > five rules prevent that.
 
-1. 🔌 **Disconnect every other SSD.** The tool can flash all attached drives,
-   whichever one you select. Deselecting a drive in the window isn't enough:
-   one run has been seen writing to two drives.
-2. 🪟 **Never flash the drive Windows is running from.** If you start Windows
-   from a USB drive, that one stays connected, but never select it.
+1. 🔌 **Only leave drives in the PC that you want flashed and erased.** The tool
+   can flash every attached drive, whichever one you select. Deselecting a
+   drive in the window isn't enough: one run has been seen writing to two.
+2. 🪟 **Never flash the drive Windows is running from.** With the
+   [recommended setup](#the-setup-i-recommend), that's your USB drive. Leave it
+   connected, but never select it.
 3. 📴 **Shut down before connecting or removing a drive.** Hot-plugging is
    unreliable with this tool.
 4. 📝 **Record the factory model, serial and firmware before the first flash.**
@@ -147,10 +149,65 @@ the NAND is supported, the drive should be flashable.
 ## 🧰 What you need
 
 - A compatible SM2263XT drive.
-- An M.2 slot that supports NVMe (PCIe). SATA-only slots and USB adapters
-  won't work.
-- A separate Windows installation that you don't mind wiping.
+- An M.2 slot in your PC that supports NVMe (PCIe). SATA-only slots and USB
+  adapters won't work for the drive you're flashing.
+- **A second SSD used only for spoofing,** with its own copy of Windows.
+- A USB enclosure for that second SSD.
 - `SM2263XT_MP2` version V1116A or newer.
+
+### The setup I recommend
+
+**Keep one SSD just for spoofing.** Put a clean Windows on it, put it in a USB
+enclosure, and use it for nothing else. The drives you're flashing stay inside
+the PC.
+
+```mermaid
+flowchart LR
+    U[🔌 USB enclosure<br>Dedicated spoofing SSD<br>Windows + the tools] -->|boots the PC| P[🖥️ Your PC]
+    P --> S1[💾 M.2 slot<br>SSD to flash]
+    P --> S2[💾 M.2 slot<br>SSD to flash]
+```
+
+| | Where it goes | Why |
+|---|---|---|
+| **SSD you're flashing** | Inside the PC, in an M.2 slot | The tool can't flash it through a USB enclosure |
+| **Spoofing Windows + tools** | USB enclosure | It isn't one of the drives being flashed, and it unplugs when you're done |
+
+Why it's worth it:
+
+- **No taking the PC apart.** If every SSD inside the PC is one you want to
+  flash, plug in the USB drive, boot from it and go.
+- **Your normal Windows stays separate.** These tools are unsigned and run as
+  administrator, so keep them away from your everyday files and accounts.
+- **It survives the flash.** The Windows you're running, your ledger and your
+  saved serials are on the USB drive, not on the drive being erased.
+
+> [!CAUTION]
+> **Got an SSD inside the PC that you want to keep?** Take it out before you open
+> the tool. Some motherboards let you turn off an M.2 slot in the BIOS instead.
+> If yours does, check that the drive no longer shows up in Windows.
+
+**What to buy**
+
+| Part | What to look for |
+|---|---|
+| **USB enclosure** | [RSHTECH RSH-329 on Amazon](https://www.amazon.com/dp/B098WB64XL): tool-free, USB 10 Gbps, Realtek RTL9210B chip. The setup in this guide uses an enclosure from the same Realtek RTL9210 family. |
+| **Small SSD for Windows** | 128 GB is enough. It doesn't need to be an SM2263XT. |
+
+If that enclosure is sold out, look for any **NVMe** enclosure with an
+**RTL9210B** chip. SATA-only ones won't fit an NVMe drive.
+
+**How to set it up**
+
+1. Put the small SSD in the enclosure and plug it in.
+2. Download [Rufus](https://rufus.ie/en/) and a Windows 11 ISO from Microsoft.
+3. In Rufus, select the USB drive and the ISO, then choose **Windows To Go**
+   under *Image option*. This erases the USB drive, so check you picked the
+   right one. If your drive isn't listed, turn on *List USB Hard Drives*.
+4. Restart, open your PC's boot menu (often F8, F11 or F12) and pick the USB
+   drive.
+5. Copy the tools onto it. Before you flash, always check that Windows is
+   running from the USB drive.
 
 ### The tool used in this guide
 
@@ -224,8 +281,9 @@ The tool doesn't have one serial box. It has four fields that work together:
 | **Mask** | Which digits may change. `#` can change; anything else is fixed. | `26122742############` |
 
 It works this way because factories flash drives in batches. The tool gives the
-first drive the Begin value, then counts up. You're flashing one drive at a
-time, so **Begin is the serial your drive will get**.
+first drive the Begin value, then counts up. If you flash one drive, **Begin is
+the serial it will get**. If you flash two, the second should get the next
+number up, so reserve one serial per drive.
 
 After a flash, Begin may already show the next number. Don't rely on it: check
 it against your ledger every time.
@@ -256,7 +314,7 @@ date,serial,owner_tag,drive,capacity,model,status,notes
 ![SM2263XT MP2 V1116A window with two drives detected](images/mptool-window.png)
 
 *SM2263XT MP2 V1116A. Use this image for the layout only: take Begin, End and
-Mask from the section above, and connect just one target drive.*
+Mask from the section above. Both drives listed here would be flashed.*
 
 The top half holds the values that will be **written**. The list at the bottom
 shows what each drive reports **now**. In this image, the two drives report
@@ -286,30 +344,25 @@ Tick the box beside each field you want to write.
 
 ### 1. Record what the drive is now
 
-Back up its files. Then save its current identity with the read-only script in
-this repo:
+Back up its files. Then open [SSD Identifiers](#-ssd-identifiers) and click
+**1. Save BEFORE**. It saves every drive's current serial and IDs to a text file
+in your Downloads folder.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\read-identity.ps1 > identity-before.txt
-```
+If this is the drive's first flash, keep a copy of that file somewhere safe.
+It's your only way back to the factory identity.
 
-Open `identity-before.txt` and check that it lists the drive's serial, model
-and firmware. Keep a copy somewhere other than the drive you're flashing. If
-this is the drive's first flash, it's your only way back to the factory
-identity.
+### 2. Check what's connected
 
-### 2. Leave only the target connected
-
-Shut down, disconnect power and remove every other SSD. Start Windows and
-check what's connected:
+Every SSD inside the PC should be one you want to flash. If not, shut down and
+remove the others. Start Windows from your USB drive and check:
 
 ```powershell
 Get-Disk | Format-Table Number, FriendlyName, BusType, Size
 ```
 
-You should see your target and the drive Windows runs from, and nothing else.
-Identify the target by its **size**, because names can be changed. **If
-anything else is listed, stop and remove it.**
+You should see the drives you're flashing and your USB drive, and nothing else.
+Go by **size**, because names can be changed. **If anything else is listed, stop
+and remove it.**
 
 ### 3. Reserve a serial
 
@@ -325,7 +378,8 @@ listed, then enter the [settings above](#-tool-settings).
 🛑 **Stop here for a second.** Nothing has been written yet, and this is the last
 point where you can back out.
 
-- [ ] Only the target drive is listed, and its capacity is right.
+- [ ] Every drive listed is one you want to erase, and the sizes are right.
+- [ ] Windows is running from the USB drive.
 - [ ] **Begin** is the serial you just reserved.
 - [ ] **End** and **Mask** start with the same 8 digits as Begin.
 - [ ] **Length** is `20`.
@@ -354,28 +408,55 @@ use it.
 > **Flash failed?** Mark that serial `FAILED` and start again from step 3 with
 > the next number.
 
+## 🔎 SSD Identifiers
+
+A small tool that shows whether your serials really changed.
+
+![SSD Identifiers comparing saved serials with the current ones](images/ssd-identifiers.png)
+
+*For this picture, the "before" serials were filled in from earlier readings of
+the same drives.*
+
+**[⬇️ Download SSD-Identifiers.cmd](https://github.com/Looney3/Looneys-SSD-Spoof/releases/download/ssd-identifiers-v1/SSD-Identifiers.cmd)**
+and double-click it. It doesn't need admin or an install.
+
+1. **Before you flash:** click **1. Save BEFORE**. A file named
+   `SSD-before-<date>.txt` appears in Downloads.
+2. **Flash,** then shut down and start the PC again.
+3. **Open it again.** It compares the drives with your newest file by itself. You
+   can also click **2. Compare NOW**.
+
+| You see | It means |
+|---|---|
+| 🟢 `CHANGED` | The old and new values are shown side by side |
+| ⚪ `same` | That value didn't change |
+| 🟠 `SERIAL NOT CHANGED` | The flash didn't take, or the drive needs a full power-off |
+| 🟠 `NOT FOUND NOW` | The drive is disconnected, or two drives of the same size moved slots and it won't guess which is which |
+| 🟠 `DUPLICATE` | Two drives have the same serial. Reflash one. |
+
+**It only reads.** It never writes to a drive, and it hides the drive Windows is
+running from. It's a plain text file, so you can open it in Notepad and check.
+
+> [!NOTE]
+> The saved files contain your real serials and disk IDs. Don't post them.
+
 ## ✅ Verify the result
 
 ### On Windows
 
-Run the script again:
+Open [SSD Identifiers](#-ssd-identifiers) again. It finds the file you saved and
+compares it with your drives automatically. **CHANGED** next to **Serial (SN)**
+means the flash worked.
+
+**Serial (SN)** is the one that matters. It comes straight from the controller.
+**Serial in Windows** can stay the same, and that doesn't mean the flash failed:
+[here's why](#why-windows-may-show-a-different-serial).
+
+Prefer the command line? This prints the current values:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\read-identity.ps1
 ```
-
-You should see something like this:
-
-    Disk 0  (512 GB)
-      Serial (SN)      26122600000000000007
-      Model (MN)       PCIe SSD 1TB
-      Firmware (FR)    SN12347
-      VID / SSVID      126F / 126F
-      Windows shows    26122600000000000007_00000001.
-
-**Serial (SN)** is the one that matters. It comes straight from the controller.
-**Windows shows** can be different, and that doesn't mean the flash failed:
-[here's why](#why-windows-may-show-a-different-serial).
 
 ### On Linux
 

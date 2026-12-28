@@ -1,3 +1,5 @@
 dumps/
 *.bak*
 identity-*.txt
+SSD-before-*.txt
+SSD-report-*.txt
