@@ -924,7 +924,7 @@ None of them were tested for this guide.
 | Silicon Power P34A80 | Phison E12 | [phison_nvme_flash_id2](https://www.usbdev.ru/files/phison/phisonnvmeflashid2/) | ❌ None found |
 | Fanxiang S690Q | RTS5772DL | [ssd-flash-id](https://github.com/pseudolabel/ssd-flash-id) (Linux) | An MPTool exists, but no open download was found |
 | Movespeed 1 TB | MAP1602 | [maxio_nvme_fid](https://www.usbdev.ru/files/maxio/maxionvmefid/) | [MAP1602 MPTool](https://www.usbdev.ru/files/maxio/map1602mptool/) |
-| KingFast / Kootion / Kingdata | Often Yeestor YS9205 | Check the PCI ID first | [YS9205 MPTool](https://www.usbdev.ru/files/silicongo/), only if it's a YS9205 |
+| KingFast / Kootion / Kingdata | Varies, not confirmed | Check the PCI ID first | [YS9205 MPTool](https://www.usbdev.ru/files/silicongo/), only if it's a YS9205 |
 | Crucial P2 | Phison E13T | [phison_nvme_flash_id2](https://www.usbdev.ru/files/phison/phisonnvmeflashid2/) | ❌ None found |
 | Kingston NV1 / Patriot P300, Phison versions | Phison E13T | [phison_nvme_flash_id2](https://www.usbdev.ru/files/phison/phisonnvmeflashid2/) | ❌ None found |
 | Other Phison E15T drives | Phison E15T | [phison_e7_flash_id](https://www.usbdev.ru/files/phison/phisone7flashid/) | ❌ None found |
