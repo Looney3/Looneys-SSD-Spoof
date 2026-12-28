@@ -68,7 +68,7 @@ function Get-Scan {
             $parent = ''
             try { $parent = "$((Get-PnpDeviceProperty -InstanceId $w.PNPDeviceID -KeyName DEVPKEY_Device_Parent).Data)" } catch {}
             $rec = [ordered]@{
-                Number = [int]$d.Number; Size = "$($d.Size)"; Slot = $parent
+                Number = [int]$d.Number; Size = "$($d.Size)"; Slot = $parent; Adapter = "$($d.AdapterSerialNumber)".Trim()
                 SN = "$($d.SerialNumber)".Trim(); MN = "$($d.Model)".Trim(); FR = "$($d.FirmwareVersion)".Trim()
                 VID = ''; SSVID = ''; WinSerial = "$($d.SerialNumber)".Trim(); NGUID = ''; EUI64 = ''; SUBNQN = ''; Error = ''
             }
@@ -210,10 +210,51 @@ function Get-Comparison($Old, $New, $Name) {
     @("COMPARE   $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')", "Saved file: $Name", '', "RESULT: $changed of $($old.Count) saved drive(s) now have a different serial.") + $body -join "`r`n"
 }
 
+# Checks that each SM2263XT drive has a complete, consistent profile. $LedgerRows is $null when there is no ledger.
+function Get-ProfileCheck($Drives, $LedgerRows) {
+    $out = @(); $good = 0; $total = 0
+    foreach ($d in @($Drives)) {
+        $gb = [Math]::Round([double]$d.Size / 1e9)
+        $out += '', ('=' * 78), "DISK $($d.Number)   $gb GB   $($d.MN)", ('=' * 78)
+        if ($d.Slot -notmatch 'VEN_(126F|1D97)&DEV_2263') { $out += '  Skipped: not an SM2263XT drive in an M.2 slot.'; continue }
+        $total++
+        if ($d.Error) { $out += "  FAIL  Could not read the drive: $($d.Error)"; continue }
+        $id = [regex]::Match($d.Slot, 'VEN_([0-9A-F]{4})&DEV_([0-9A-F]{4})&SUBSYS_([0-9A-F]{4})([0-9A-F]{4})')
+        $real = [double]$d.Size / 1e9
+        $named = [regex]::Match($d.MN, '(\d+(?:\.\d+)?)\s*(GB|TB)')
+        $label = if ($named.Success) { [double]::Parse($named.Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture) * $(if ($named.Groups[2].Value -eq 'TB') { 1000 } else { 1 }) } else { 0 }
+        $tests = @(
+            @(($d.SN -match '^[0-9]{20}$'), "Serial is 20 digits ($($d.SN))", 'Set Length to 20 and enter Begin again.'),
+            @((@($Drives | Where-Object { $_.SN -ceq $d.SN }).Count -eq 1), 'No other connected drive has this serial', 'Reflash one of them with the next serial.'),
+            @((-not $d.Adapter -or $d.Adapter.StartsWith($d.SN)), 'Windows sees the same serial as the drive', 'Shut down fully, disconnect power for a few seconds and start again.'),
+            @([bool]$d.MN, 'Model name is set', 'Tick Model in MP2 and enter a name.'),
+            @(($label -gt 0 -and [Math]::Abs($label - $real) / $real -le 0.08), "Name matches the real size ($gb GB)", 'Put the real size in the model name, such as 512GB or 1TB.'),
+            @([bool]$d.FR, "Firmware string is set ($($d.FR))", 'Tick FW Rev in MP2 and enter a value.'),
+            @(($d.VID -eq '126F' -and $id.Groups[1].Value -eq '126F'), 'Vendor ID is 126F', 'Set PCI-VID and NVMe-VID to 126F.'),
+            @(($d.SSVID -eq '126F' -and $id.Groups[4].Value -eq '126F'), 'Subsystem vendor ID is 126F', 'Set PCI-SVID and NVMe-SVID to 126F. Entering 2263 here is the usual mistake.'),
+            @(($id.Groups[2].Value -eq '2263' -and $id.Groups[3].Value -eq '2263'), 'Device IDs are 2263', 'Set PCI-DID and PCI-SSID to 2263.')
+        )
+        if ($null -ne $LedgerRows) {
+            $row = @($LedgerRows | Where-Object { $_.serial -eq $d.SN })
+            $tests += , @(($row.Count -eq 1 -and $row[0].status -match '^(PENDING|LIVE)$'), 'Serial is in your ledger once, as PENDING or LIVE', 'Add it to the ledger or correct its status in Notepad.')
+        }
+        $bad = 0
+        foreach ($t in $tests) { if ($t[0]) { $out += "  PASS  $($t[1])" } else { $bad++; $out += "  FAIL  $($t[1])", "        Fix: $($t[2])" } }
+        if ($null -eq $LedgerRows) { $out += '  ----  Ledger not checked: none found in Documents\SSD Spoof' }
+        if ($bad) { $out += '', "  PROFILE NOT READY: $bad problem(s) to fix" } else { $good++; $out += '', '  PROFILE OK' }
+    }
+    @("PROFILE CHECK   $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')", '', "RESULT: $good of $total SM2263XT drive(s) passed every check.") + $out -join "`r`n"
+}
+function Get-LedgerForCheck {
+    $path = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'SSD Spoof\serial-ledger.csv'
+    if (Test-Path -LiteralPath $path) { , @(Import-Csv -LiteralPath $path) } else { $null }
+}
+
 $Downloads = Get-DownloadsPath
 if ($env:SSDTOOL_TEST) {
     if ($env:SSDTOOL_TEST -eq 'save') { Save-Before (Get-Scan) $env:SSDTOOL_FOLDER }
     elseif ($env:SSDTOOL_TEST -eq 'compare') { Get-Comparison @(Read-Before $env:SSDTOOL_FILE) (Get-Scan).Drives (Split-Path $env:SSDTOOL_FILE -Leaf) }
+    elseif ($env:SSDTOOL_TEST -eq 'check') { Get-ProfileCheck (Get-Scan).Drives (Get-LedgerForCheck) }
     elseif ($env:SSDTOOL_TEST -ne 'functions') { (Get-Scan).Text }
     return
 }
@@ -229,7 +270,9 @@ $status = New-Object Windows.Forms.Label -Property @{ Dock = 'Bottom'; Height = 
 function Show-Text($Text) {
     $box.Clear(); $box.Text = $Text
     foreach ($rule in @(@('(?m)^(DISK .*|\d+ GB DRIVE.*|WINDOWS|NVME CONTROLLER.*|PARTITIONS|COMPARE .*|SSD IDENTIFIERS .*|RESULT: .*)$', $violet),
-                        @('(?m)^.*\bCHANGED$|^      now     .*$', [Drawing.Color]::FromArgb(120, 230, 160)),
+                        @('(?m)^PROFILE CHECK .*$', $violet),
+                        @('(?m)^  (FAIL  |PROFILE NOT READY).*$|^        Fix: .*$', [Drawing.Color]::FromArgb(255, 120, 120)),
+                        @('(?m)^.*\bCHANGED$|^      now     .*$|^  PASS\b|^  PROFILE OK$', [Drawing.Color]::FromArgb(120, 230, 160)),
                         @('(?m)^      before  .*$', [Drawing.Color]::FromArgb(150, 150, 165)),
                         @('(?m)^  (SERIAL NOT CHANGED|disconnect power|NOT FOUND NOW|COULD NOT|\*\* ).*$', [Drawing.Color]::FromArgb(255, 190, 100)))) {
         foreach ($m in [regex]::Matches($box.Text, $rule[0])) { $box.Select($m.Index, $m.Length); $box.SelectionColor = $rule[1] }
@@ -260,6 +303,9 @@ Add-Button '2. Compare NOW' 150 { Invoke-Safely {
     $last = Find-LatestBefore $Downloads
     if (-not $last) { throw 'No BEFORE file in Downloads yet. Click "1. Save BEFORE" first.' }
     Show-Comparison $last.FullName
+} } $true
+Add-Button '3. Check profile' 150 { Invoke-Safely {
+    Show-Text (Get-ProfileCheck (Get-FreshScan).Drives (Get-LedgerForCheck)); $status.Text = 'PROFILE OK means every value on the drive is set and consistent.'
 } } $true
 Add-Button 'Compare other file...' 160 {
     $dlg = New-Object Windows.Forms.OpenFileDialog -Property @{ Filter = 'BEFORE file|*.txt'; InitialDirectory = $Downloads }

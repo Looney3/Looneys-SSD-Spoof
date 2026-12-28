@@ -349,6 +349,12 @@ Tick the box beside each field you want to write.
 
 ## 🚀 Flash the drive
 
+![Five steps: save, set, stop and check, flash, prove it](images/steps.png)
+
+> [!IMPORTANT]
+> 🏁 **You're not done when the flash finishes. You're done when every drive says
+> `PROFILE OK`.** A drive can flash without errors and still have a wrong ID.
+
 ### 1. Record what the drive is now
 
 Back up its files. Then open [SSD Identifiers](#-ssd-identifiers) and click
@@ -405,7 +411,9 @@ shows, shut down fully, disconnect power for a few seconds and try again.
 
 ### 8. Verify, then update the ledger
 
-Follow [Verify the result](#-verify-the-result). If it matches, change
+Follow [Verify the result](#-verify-the-result), then click **3. Check profile**
+in [SSD Identifiers](#-ssd-identifiers) and fix anything marked `FAIL`. Once it
+says `PROFILE OK`, change
 `PENDING` to `LIVE`, and mark the drive's previous serial `REPLACED`.
 
 The drive is blank now. Create a partition in **Disk Management** before you
@@ -424,7 +432,7 @@ A small tool that shows whether your serials really changed.
 *For this picture, the "before" serials were filled in from earlier readings of
 the same drives.*
 
-**[⬇️ Download SSD-Identifiers.cmd](https://github.com/Looney3/Looneys-SSD-Spoof/releases/download/ssd-identifiers-v1/SSD-Identifiers.cmd)**
+**[⬇️ Download SSD-Identifiers.cmd](https://github.com/Looney3/Looneys-SSD-Spoof/releases/download/ssd-identifiers-v2/SSD-Identifiers.cmd)**
 and double-click it. It doesn't need admin or an install.
 
 1. **Before you flash:** click **1. Save BEFORE**. A file named
@@ -432,6 +440,7 @@ and double-click it. It doesn't need admin or an install.
 2. **Flash,** then shut down and start the PC again.
 3. **Open it again.** It compares the drives with your newest file by itself. You
    can also click **2. Compare NOW**.
+4. **Click 3. Check profile.** Every line should say `PASS`.
 
 | You see | It means |
 |---|---|
@@ -440,6 +449,22 @@ and double-click it. It doesn't need admin or an install.
 | 🟠 `SERIAL NOT CHANGED` | The flash didn't take, or the drive needs a full power-off |
 | 🟠 `NOT FOUND NOW` | The drive is disconnected, or two drives of the same size moved slots and it won't guess which is which |
 | 🟠 `DUPLICATE` | Two drives have the same serial. Reflash one. |
+
+### What Check profile looks for
+
+| Check | If it fails |
+|---|---|
+| Serial is 20 digits | Set Length to `20` and enter Begin again |
+| No other connected drive has the same serial | Reflash one with the next serial |
+| Windows sees the same serial as the drive | Shut down fully, cut power for a few seconds and start again |
+| The model name matches the real size | Put the real size in the name, such as `512GB` or `1TB` |
+| Model and firmware strings are set | Tick those boxes in MP2 and enter values |
+| Vendor IDs are `126F` | Fix PCI-VID, PCI-SVID, NVMe-VID or NVMe-SVID |
+| Device IDs are `2263` | Fix PCI-DID or PCI-SSID |
+| The serial is in your ledger | Checked if `Documents\SSD Spoof\serial-ledger.csv` exists |
+
+Each failure tells you what to change. After fixing one, flash again with the next
+serial.
 
 **It only reads.** It never writes to a drive, and it hides the drive Windows is
 running from. It's a plain text file, so you can open it in Notepad and check.
