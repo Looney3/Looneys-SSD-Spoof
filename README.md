@@ -856,38 +856,53 @@ need another package.
 
 ## 🏆 Drive tiers
 
-### Tier A: do these
+*Controllers checked against published specs and reviews in December 2026.*
 
-| Drive | Controller | Rating | Why |
-|---|---|---|---|
-| Kingston NV1 SNVS/1000G | SM2263XT | A | Full field set, thick DB coverage, common |
-| Mushkin Helix-L MKNSSDHL1TB-D8 | SM2263XT | A | Same, less common so cheaper |
-| Patriot P300 P300P1TBM28 | SM2263XT | A− | Same silicon, thinner supply |
+> [!IMPORTANT]
+> **MP2, the tool in this guide, only works on the SM2263XT.** Brands change controllers without changing the
+> model name, so [check the PCI ID](#find-the-pci-id) of the drive in your hand. This list can't promise that
+> a drive will flash: apart from the two example drives in this guide, these haven't been flashed for it.
+> Changing the serial **erases the drive**, whichever tool you use.
 
-### Tier B: workable
+### Tier A: SM2263XT, this guide applies
 
-| Drive | Controller | Rating | Why |
-|---|---|---|---|
-| Netac NV3000 / NV5000 | Maxio | B | Cheap, full serial/model, EUI64 often absent |
-| Kingspec NE-series | Yeestor | B+ | Cheapest, built to be rebranded, Chinese tooling |
-| Kootion / KingFast / Kingdata / Movespeed | Yeestor | B+ | Same cluster, no-name boards |
-| Asgard AN2 / AN3 | Maxio | B | Same as Netac |
-| Fanxiang S500 Pro / S690Q | Maxio | B− | Heavy revision drift |
-| HP EX950 | SM2262EN | B+ | DRAM, full fields, costs more |
-| Mushkin Pilot-E | SM2262EN | B | Same silicon, scarcer |
-| Crucial P2 CT1000P2SSD8 | SM2263XT | B− | Right controller, bad revision history |
-| HP EX900 | SM2263XT | B− | Old, low stock |
-| WD SN520 | SM2263XT | B− | 512GB ceiling only |
+| Drive | Controller | Rating | Serial can be changed? | Notes |
+|---|---|---|---|---|
+| Mushkin Helix-L `MKNSSDHL1TB-D8` | SM2263XT | A | ✅ Yes, with MP2 | Less common |
+| Kingston NV1 `SNVS/1000G` | SM2263XT or Phison E13T | A | ✅ With MP2, if it's the SM2263XT version | Common. The controller varies between units. |
+| Patriot P300 `P300P1TBM28` | SM2263XT or Phison E13T | A− | ✅ With MP2, if it's the SM2263XT version | Black board: SM2263XT. Blue board (US): Phison. Both use the same part number. |
+| Silicon Power P34A60 | SM2263XT | B | ✅ Yes, with MP2 | Some 512 GB units use the SM2263EN, which needs its own firmware package |
+| Netac N930E Pro | SM2263XT | B | ✅ Yes, with MP2 | The Pro only. The controller of the plain N930E isn't confirmed. |
+| Asgard AN2 | SM2263XT | B | ✅ Yes, with MP2 | The AN3 is a different controller, see Tier B |
+| HP EX900 | SM2263XT | B− | ✅ Yes, with MP2 | Old, low stock |
+| KingSpec NE series | SM2263XT reported, varies | B− | ✅ With MP2, if it's the SM2263XT version | Only one source names the controller. Check the PCI ID. |
 
-### Tier C: only if cheap
+### Tier B: possible, but not with MP2
 
-| Drive | Controller | Rating | Why |
-|---|---|---|---|
-| ADATA Swordfish / SX6000 Lite | Realtek | C+ | Fussy config, soft-bricks easily |
-| Silicon Power A60 / A80 | Realtek | C+ | Same |
-| Netac N930E | Realtek | C+ | Same |
-| ADATA SX8200 Pro | SM2262EN | C | Notorious controller swaps per batch |
-| Anything Phison E13T/E15T | Phison | C | Signed FW, locked config |
+These need a different tool made for their controller. This guide doesn't cover those tools, and they haven't
+been tested for it.
+
+| Drive | Controller | Rating | Serial can be changed? | Notes |
+|---|---|---|---|---|
+| Fanxiang S500 Pro | Maxio MAP1202 | B | 🟡 With a MAP1202 tool | Reported working by [another project](https://github.com/dom0ng/map1202) |
+| Asgard AN3 | Maxio MAP1202 | B− | 🟡 With a MAP1202 tool | Same controller, not confirmed on this drive |
+| Netac NV3000 | Maxio MAP1202 or Realtek RTS5766DL | B− | 🟡 Depends on the version | Check the controller first |
+| HP EX950 | SM2262EN | B | 🟡 With an SM2262EN MPTool | Has DRAM. The package must match the NAND. |
+| Mushkin Pilot-E | SM2262EN | B | 🟡 With an SM2262EN MPTool | Same controller, scarcer |
+| ADATA SX8200 Pro | SM2262EN or SM2262G | C | 🟡 With a matching MPTool | Controller and NAND changed several times |
+| ADATA Swordfish / XPG SX6000 Lite | Realtek RTS5763DL | C+ | 🟡 With Realtek's tools | Not confirmed on these drives |
+| Silicon Power P34A80 | Phison E12 or Realtek RTS5762 | C+ | 🟡 Realtek version only | No serial tool found for the Phison version |
+| Fanxiang S690Q | Realtek RTS5772DL (RL6817) | C | 🟡 Not confirmed | Tools for this controller exist, but no report of a serial change was found |
+| KingFast / Kootion / Kingdata / Movespeed | Varies | C | 🟡 Depends on the controller | No fixed controller. One Movespeed 1 TB model uses the Maxio MAP1602. |
+
+### Tier C: skip these
+
+| Drive | Controller | Rating | Serial can be changed? | Notes |
+|---|---|---|---|---|
+| Crucial P2 `CT1000P2SSD8` | Phison E13T | Skip | ❌ No tool found | Not an SM2263XT |
+| WD SN520 | WD's own controller | Skip | ❌ No tool found | Not an SM2263XT |
+| Netac NV5000 | Phison E16 or TenaFe TC2200 | Skip | ❌ No tool found | Not Maxio. The NV5000-T is a separate model. |
+| Any other Phison E13T / E15T drive | Phison | Skip | ❌ No tool found | The E13T reset tool wipes a drive. It isn't a serial editor. |
 
 ---
 
