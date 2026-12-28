@@ -5,7 +5,8 @@
 <p align="center">
   <img src="https://img.shields.io/badge/controller-SM2263XT-7C5CFF?style=for-the-badge" alt="Controller: SM2263XT">
   <img src="https://img.shields.io/badge/interface-NVMe-4A30B8?style=for-the-badge" alt="Interface: NVMe">
-  <img src="https://img.shields.io/badge/platform-Windows-1f1f2e?style=for-the-badge" alt="Platform: Windows">
+  <img src="https://img.shields.io/badge/spoof_works_on-any_OS-2ea87a?style=for-the-badge" alt="Spoof works on any OS">
+  <img src="https://img.shields.io/badge/flash_tool-Windows-1f1f2e?style=for-the-badge" alt="Flash tool runs on Windows">
   <img src="https://img.shields.io/badge/tool-MP2_V1116A-9880FF?style=for-the-badge" alt="Tool: MP2 V1116A">
 </p>
 
@@ -22,6 +23,11 @@
 This guide rewrites the serial, model name, firmware string and controller IDs
 on NVMe drives with the Silicon Motion SM2263XT controller. It covers every
 click, then shows you what's happening inside the drive, down to the byte.
+
+> [!NOTE]
+> 🌍 **The spoof works on every platform.** You only need Windows to run the flash
+> tool. The new serial is stored on the drive itself, so Windows, Linux, macOS and
+> anything else that reads the drive will see it.
 
 > [!CAUTION]
 > **Flashing erases the drive.** Back up anything you want to keep, and read
@@ -40,7 +46,7 @@ click, then shows you what's happening inside the drive, down to the byte.
 
 ## ⚡ The short version
 
-When Windows wants a drive's serial number, it asks the drive. The drive
+When a computer wants a drive's serial number, it asks the drive. The drive
 answers with whatever is stored in its settings.
 
 The factory wrote those settings with a tool like this one. You're running the
@@ -50,7 +56,7 @@ same step again, with your own values.
 flowchart LR
     A[⌨️ You type a serial<br>into Begin] --> B[💾 Start MP writes it<br>to the drive]
     B --> C[🔌 Power cycle:<br>the drive reloads<br>its settings]
-    C --> D[🖥️ Windows asks:<br>who are you?]
+    C --> D[🖥️ Any OS asks:<br>who are you?]
     D --> E[✨ The drive answers<br>with the new serial]
 ```
 
@@ -639,6 +645,10 @@ restore for those.
 **Is the change permanent?**
 Yes, until the drive is flashed again. Formatting it or reinstalling Windows
 doesn't bring the old serial back.
+
+**Does it only work on Windows?**
+No. Only the flash tool needs Windows. Flash the drive once, and any system you
+use it in sees the new serial. You can check it on Linux with `nvme id-ctrl`.
 
 **Can I change the serial without losing my files?**
 Assume not. Back up first and treat every flash as a full erase.
