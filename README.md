@@ -854,6 +854,41 @@ need another package.
 | "Can't copy file" error | Move the tool to a short path with no spaces, and check that your antivirus hasn't removed any files. |
 | It fails partway through | Don't switch to a random package. Confirm the Flash ID, then try another version for the **same** NAND. |
 
+## 🏆 Drive tiers
+
+### Tier A: do these
+
+| Drive | Controller | Rating | Why |
+|---|---|---|---|
+| Kingston NV1 SNVS/1000G | SM2263XT | A | Full field set, thick DB coverage, common |
+| Mushkin Helix-L MKNSSDHL1TB-D8 | SM2263XT | A | Same, less common so cheaper |
+| Patriot P300 P300P1TBM28 | SM2263XT | A− | Same silicon, thinner supply |
+
+### Tier B: workable
+
+| Drive | Controller | Rating | Why |
+|---|---|---|---|
+| Netac NV3000 / NV5000 | Maxio | B | Cheap, full serial/model, EUI64 often absent |
+| Kingspec NE-series | Yeestor | B+ | Cheapest, built to be rebranded, Chinese tooling |
+| Kootion / KingFast / Kingdata / Movespeed | Yeestor | B+ | Same cluster, no-name boards |
+| Asgard AN2 / AN3 | Maxio | B | Same as Netac |
+| Fanxiang S500 Pro / S690Q | Maxio | B− | Heavy revision drift |
+| HP EX950 | SM2262EN | B+ | DRAM, full fields, costs more |
+| Mushkin Pilot-E | SM2262EN | B | Same silicon, scarcer |
+| Crucial P2 CT1000P2SSD8 | SM2263XT | B− | Right controller, bad revision history |
+| HP EX900 | SM2263XT | B− | Old, low stock |
+| WD SN520 | SM2263XT | B− | 512GB ceiling only |
+
+### Tier C: only if cheap
+
+| Drive | Controller | Rating | Why |
+|---|---|---|---|
+| ADATA Swordfish / SX6000 Lite | Realtek | C+ | Fussy config, soft-bricks easily |
+| Silicon Power A60 / A80 | Realtek | C+ | Same |
+| Netac N930E | Realtek | C+ | Same |
+| ADATA SX8200 Pro | SM2262EN | C | Notorious controller swaps per batch |
+| Anything Phison E13T/E15T | Phison | C | Signed FW, locked config |
+
 ---
 
 <p align="center"><b>Back up first. Check the drive twice. Flash once.</b></p>
