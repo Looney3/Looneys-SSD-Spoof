@@ -163,6 +163,36 @@ A match means it's the same file, not that the file is safe. A different hash
 may just mean a different version. Either way, scan it and run it only on the
 separate Windows installation.
 
+### Backup tool: SM2263XT MPTool
+
+Keep this one as a fallback, for example if MP2 can't flash your drive.
+
+> **🔑 Password to edit the config: two spaces.** Press the spacebar twice, then
+> click **OK**. The box may look empty, which is normal.
+
+| | |
+|---|---|
+| **Name** | SM2263XT MPTool |
+| **Version** | V0701B |
+| **Package** | `SM2263XT_Intel_N38A_PKGV0701_FWV0628A0` |
+| **File** | `SM2263XT_MPTool.exe`, 6,168,064 bytes |
+| **Supported NAND** | **Intel N38A only** |
+| **Digital signature** | None |
+| **SHA-256** | `AC484188BFFE6E7BF173BDDDD472FF54D583EDA252AF9EA34BBD63E2E9F644E7` |
+
+How it differs from MP2:
+
+- **It's the full production package.** It comes with its own controller
+  firmware, so it can replace the drive's firmware as well as its identity.
+- **It only suits N38A drives.** Don't use this package on a drive with other
+  NAND, such as Toshiba BiCS5. The controller can match and the flash can still
+  fail or leave the drive unusable.
+- **The same safety rules apply.** It can flash every attached drive and it
+  erases them, so leave only the target connected.
+
+The step-by-step instructions below are for MP2. The screens and settings in
+this tool are different.
+
 ## Choose a serial
 
 The tool will write any serial you give it, so you need a system that never
