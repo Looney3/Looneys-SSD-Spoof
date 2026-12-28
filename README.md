@@ -13,7 +13,7 @@
 
 > [!TIP]
 > ### 🛒 Not sure which drive to buy?
-> 💬 **DM me on Discord** and I'll help you pick a good one. My help is **$20**.
+> 💬 **DM me on Discord: `jloonster`** and I'll help you pick a good one. My help is **$20**.
 >
 > 💸 PayPal · Cash App · Venmo · BTC
 
