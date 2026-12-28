@@ -190,6 +190,23 @@ How it differs from MP2:
 - **The same safety rules apply.** It can flash every attached drive and it
   erases them, so leave only the target connected.
 
+#### Where to find other versions
+
+Each MPTool package is built for particular NAND, so drives with other chips
+need a different version. These sites list many of them:
+
+| Site | What's there |
+|---|---|
+| [usbdev.ru: SM2263XT MPTool](https://www.usbdev.ru/files/smi/sm2263xtmptool/) | Many versions, including the exact package above |
+| [ITHO Flash: SM2263XT](https://flash.itho.cn/MPTool/SMI/SM2263XT/) | More than 100 SM2263XT tools and firmware packages, with the NAND they support |
+
+To choose one, **match the NAND first**, then the capacity. The NAND is usually
+in the file name: `SM2263XT_Intel_N38A_PKGV0701_FWV0628A0` is for Intel N38A.
+The newest version isn't the right one if it's for different chips.
+
+> These are third-party sites, not official Silicon Motion downloads. Scan
+> everything you download before you run it.
+
 The step-by-step instructions below are for MP2. The screens and settings in
 this tool are different.
 
