@@ -11,6 +11,12 @@
 
 # 🛸 Looney's SSD Spoof
 
+> [!TIP]
+> ### 🛒 Not sure which drive to buy?
+> 💬 **DM me on Discord** and I'll help you pick a good one. My help is **$20**.
+>
+> 💸 PayPal · Cash App · Venmo · BTC
+
 **Your SSD's serial number is just a setting. Here's how to change it.**
 
 This guide rewrites the serial, model name, firmware string and controller IDs
