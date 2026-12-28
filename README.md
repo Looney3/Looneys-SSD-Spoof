@@ -198,7 +198,7 @@ need a different version. These sites list many of them:
 | Site | What's there |
 |---|---|
 | [usbdev.ru: SM2263XT MPTool](https://www.usbdev.ru/files/smi/sm2263xtmptool/) | Many versions, including the exact package above |
-| [ITHO Flash: SM2263XT](https://flash.itho.cn/MPTool/SMI/SM2263XT/) | More than 100 SM2263XT tools and firmware packages, with the NAND they support |
+| [NandHub: SM2263XT](https://nandhub.com/zh/MPTool/SMI/SM2263XT/) | More SM2263XT tools and the NAND they support (site is in Chinese) |
 
 To choose one, **match the NAND first**, then the capacity. The NAND is usually
 in the file name: `SM2263XT_Intel_N38A_PKGV0701_FWV0628A0` is for Intel N38A.
