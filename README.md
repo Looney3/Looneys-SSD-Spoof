@@ -134,6 +134,31 @@ the NAND is supported, the drive should be flashable.
 - A separate Windows installation that you don't mind wiping.
 - `SM2263XT_MP2` version V1116A or newer.
 
+### The tool used in this guide
+
+| | |
+|---|---|
+| **Name** | SM2263XT MP2 |
+| **Version** | V1116A (shown in the title bar) |
+| **File** | `SM2263XT_Mp2.exe`, 1,196,544 bytes |
+| **Publisher listed in the file** | Jwnet, Inc. |
+| **Digital signature** | None |
+| **SHA-256** | `83901E78DF248B83D3A0907FF7A2E4A5ACA43807E058ABF152427F8BFAC4CC19` |
+
+The tool isn't included in this repo. It's copyrighted software, so get your own
+copy from a seller you trust.
+
+Because the file isn't signed, Windows can't confirm who made it. To check
+whether your copy is identical to the one used here, compare its hash:
+
+```powershell
+Get-FileHash .\SM2263XT_Mp2.exe -Algorithm SHA256
+```
+
+A match means it's the same file, not that the file is safe. A different hash
+may just mean a different version. Either way, scan it and run it only on the
+separate Windows installation.
+
 ## Choose a serial
 
 The tool will write any serial you give it, so you need a system that never
