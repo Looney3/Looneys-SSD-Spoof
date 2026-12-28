@@ -145,8 +145,12 @@ the NAND is supported, the drive should be flashable.
 | **Digital signature** | None |
 | **SHA-256** | `83901E78DF248B83D3A0907FF7A2E4A5ACA43807E058ABF152427F8BFAC4CC19` |
 
-The tool isn't included in this repo. It's copyrighted software, so get your own
-copy from a seller you trust.
+**Download:**
+[SM2263XT_MP2_V1116A.zip](https://github.com/Looney3/Looneys-SSD-Spoof/releases/download/tool-v1116a/SM2263XT_MP2_V1116A.zip)
+
+Extract the whole zip and keep the `Mp2bin` folder next to the `.exe`, because
+the tool loads `MPISP2263.bin` from it. The tool belongs to its respective
+copyright holders and isn't the work of this repo's author.
 
 Because the file isn't signed, Windows can't confirm who made it. To check
 whether your copy is identical to the one used here, compare its hash:
