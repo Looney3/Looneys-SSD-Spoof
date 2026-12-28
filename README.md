@@ -311,14 +311,15 @@ date,serial,owner_tag,drive,capacity,model,status,notes
 
 ## 🔧 Tool settings
 
-![SM2263XT MP2 V1116A window with two drives detected](images/mptool-window.png)
+![Example of the SM2263XT MP2 V1116A window with ten drives listed](images/mptool-example.png)
 
-*SM2263XT MP2 V1116A. Use this image for the layout only: take Begin, End and
-Mask from the section above. Both drives listed here would be flashed.*
+*SM2263XT MP2 V1116A. Disks 3 to 10 were added to this picture as examples. Use it
+for the layout only, and take Begin, End and Mask from the section above. Every
+drive in the list could be flashed and erased.*
 
 The top half holds the values that will be **written**. The list at the bottom
-shows what each drive reports **now**. In this image, the two drives report
-serials ending in `07` and `08`, and Begin is ready to write `09`.
+shows what each drive reports **now**, one row per drive. Capacity is the real
+size, so use it to tell drives apart: Disk 1 is named `1TB` but is really 512 GB.
 
 Tick the box beside each field you want to write.
 
