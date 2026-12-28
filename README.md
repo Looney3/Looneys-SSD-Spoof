@@ -23,7 +23,8 @@ is actually happening when you do.
 **Get help:** [Example](#example-before-and-after) ·
 [Revert](#revert-to-the-factory-identity) ·
 [Troubleshooting](#troubleshooting) ·
-[Common questions](#common-questions)
+[Common questions](#common-questions) ·
+[MP2 doesn't work with my drive](#compatible-drive-but-mp2-doesnt-work)
 
 ## The short version
 
@@ -163,52 +164,9 @@ A match means it's the same file, not that the file is safe. A different hash
 may just mean a different version. Either way, scan it and run it only on the
 separate Windows installation.
 
-### Backup tool: SM2263XT MPTool
-
-Keep this one as a fallback, for example if MP2 can't flash your drive.
-
-> **🔑 Password to edit the config: two spaces.** Press the spacebar twice, then
-> click **OK**. The box may look empty, which is normal.
-
-| | |
-|---|---|
-| **Name** | SM2263XT MPTool |
-| **Version** | V0701B |
-| **Package** | `SM2263XT_Intel_N38A_PKGV0701_FWV0628A0` |
-| **File** | `SM2263XT_MPTool.exe`, 6,168,064 bytes |
-| **Supported NAND** | **Intel N38A only** |
-| **Digital signature** | None |
-| **SHA-256** | `AC484188BFFE6E7BF173BDDDD472FF54D583EDA252AF9EA34BBD63E2E9F644E7` |
-
-How it differs from MP2:
-
-- **It's the full production package.** It comes with its own controller
-  firmware, so it can replace the drive's firmware as well as its identity.
-- **It only suits N38A drives.** Don't use this package on a drive with other
-  NAND, such as Toshiba BiCS5. The controller can match and the flash can still
-  fail or leave the drive unusable.
-- **The same safety rules apply.** It can flash every attached drive and it
-  erases them, so leave only the target connected.
-
-#### Where to find other versions
-
-Each MPTool package is built for particular NAND, so drives with other chips
-need a different version. These sites list many of them:
-
-| Site | What's there |
-|---|---|
-| [usbdev.ru: SM2263XT MPTool](https://www.usbdev.ru/files/smi/sm2263xtmptool/) | Many versions, including the exact package above |
-| [NandHub: SM2263XT](https://nandhub.com/zh/MPTool/SMI/SM2263XT/) | More SM2263XT tools and the NAND they support (site is in Chinese) |
-
-To choose one, **match the NAND first**, then the capacity. The NAND is usually
-in the file name: `SM2263XT_Intel_N38A_PKGV0701_FWV0628A0` is for Intel N38A.
-The newest version isn't the right one if it's for different chips.
-
-> These are third-party sites, not official Silicon Motion downloads. Scan
-> everything you download before you run it.
-
-The step-by-step instructions below are for MP2. The screens and settings in
-this tool are different.
+> **Already have a compatible drive, but MP2 won't flash it?** See
+> [Compatible drive, but MP2 doesn't work?](#compatible-drive-but-mp2-doesnt-work)
+> at the bottom for the other tools and which NAND each one needs.
 
 ## Choose a serial
 
@@ -597,3 +555,161 @@ that its SMART counters were reset. Don't use another brand's name.
 **Will the warranty still work?**
 Don't count on it. The serial no longer matches the label or the maker's
 records.
+
+## Compatible drive, but MP2 doesn't work?
+
+**Read this only if you already have an SM2263XT drive and the easy tool (MP2)
+won't flash it.** If MP2 works for you, you don't need anything here.
+
+The fallback is **MPTool**, the full production tool. There isn't one MPTool
+for every drive. There are dozens of packages, each built for particular flash
+chips (NAND), and you need the one that matches yours.
+
+```mermaid
+flowchart TD
+    A{Does MP2 list<br>and flash the drive?} -->|Yes| B[Use MP2.<br>Stop here.]
+    A -->|No| C{Is the controller<br>an SM2263XT?}
+    C -->|No| D[These tools are not<br>for your drive.]
+    C -->|Yes| E[Find the NAND type]
+    E --> F{Is there a package<br>for that NAND?}
+    F -->|Yes| G[Use that MPTool package]
+    F -->|No| H[Stop. Don't try<br>a package for other chips.]
+```
+
+### MP2 or MPTool?
+
+| | MP2 (the easy tool) | MPTool (the fallback) |
+|---|---|---|
+| **Use it for** | Changing the identity | Drives MP2 can't flash |
+| **Replaces the firmware** | Not its purpose | Yes |
+| **Must match the NAND** | Worked on both example drives, which have different NAND | **Always** |
+| **If you pick the wrong one** | The flash usually just fails | The drive can become unusable |
+| **Erases the drive** | Yes | Yes |
+
+### Step 1: Find your NAND type
+
+**The brand and model of the SSD aren't enough.** The same model is often sold
+with different chips. Use one of these instead:
+
+- **EasyTools (Windows).** MPTool packages include it as
+  `EzTool\EasyTools_2263.exe`. It reads information from the drive. Look for the
+  flash type or Flash ID.
+- **[ssd-flash-id](https://docs.rs/crate/ssd-flash-id/0.2.2) (Linux).** An
+  open-source tool that reads the Flash ID and names the chips. It supports the
+  SM2263 family.
+- **The chips themselves.** Read the part number printed on the large memory
+  chips and look it up. Removing a label can void the warranty.
+
+A Flash ID is a short row of codes, such as `89,A4,08,32,A1,00`. The first code
+is the chip maker:
+
+![What the first code of a Flash ID means](images/flash-id-makers.png)
+
+### Step 2: Match the NAND to a package
+
+The last column is the newest version listed on usbdev.ru in December 2026.
+
+| Your NAND | Chip maker | Package name contains | Newest listed |
+|---|---|---|---|
+| B16 | Micron / Intel | `B16_B17` or `B16B17` | V0429A |
+| B17 | Micron / Intel | `B16_B17` or `B16B17` | V0429A |
+| B27A, B27B | Micron / Intel | `B27A_B27B` | V0527A |
+| B37R | Micron | `B37R` | U1222A |
+| B47R | Micron | `B47R` | U0914A |
+| B47R_T | Micron | `Micron_B47R_T` | X0304 |
+| N28 | Micron / Intel | `N28` | U0324A |
+| **N38A** | Intel | `N38A` | **V0701** (listed [below](#example-package-intel-n38a)) |
+| N48R | Micron | `N48R` | W0907 |
+| BiCS3 | SanDisk | `SndkBics3` or `SNKBiCS3` | T0902A |
+| BiCS4 | SanDisk | `SndkBics4` | V0209 |
+| BiCS5 | WD / SanDisk | `WD_BiCS5` | V0621 |
+| BiCS3 | Toshiba | `TSBBiCS3` | T0709C |
+| BiCS4 | Toshiba | `TSBBiCS4` | U1026A |
+| V4 | Samsung | `SSV4` | U0422A |
+| V5 | Samsung | `SSV5` | U0714A |
+| V6 | Samsung | `SSV6` | U0512A |
+| 3D V6 | SK hynix | `Hynix_3DV6` | V0225 |
+| 3D V7 | SK hynix | `Hynix_3DV7` | W0317 |
+| TAS | YMTC | `YMTC_TAS` | V0217A |
+| JGS | YMTC | `YMTC_JGS` | U1014A |
+
+Before you download one:
+
+- **Match the chip maker as well as the type.** Toshiba BiCS4 and SanDisk BiCS4
+  have separate packages. No package here is labeled for Toshiba BiCS5, so don't
+  assume the WD one will work.
+- **`256Gb` and `512Gb` in a file name aren't the size of the SSD.** They're the
+  size of one piece of memory inside a chip, in giga*bits*.
+- **Newest isn't always best.** An older package for your chips beats a newer
+  one for different chips.
+
+### Step 3: Download the package
+
+| Site | What's there |
+|---|---|
+| [usbdev.ru: SM2263XT MPTool](https://www.usbdev.ru/files/smi/sm2263xtmptool/) | Downloads grouped by NAND type (page is mostly in Russian) |
+| [NandHub: SM2263XT](https://nandhub.com/zh/MPTool/SMI/SM2263XT/) | Can be filtered by NAND, and shows Flash IDs (in Chinese) |
+
+The file name tells you what you're getting:
+
+![How to read an MPTool package name](images/package-name.png)
+
+> These are third-party sites, not official Silicon Motion downloads. Scan
+> everything before you run it.
+
+### Step 4: Use MPTool
+
+Button names vary a little between versions, but the process is the same.
+
+1. Follow the [safety rules](#safety-rules): back up, shut down, and leave only
+   the target drive and your Windows drive connected.
+2. Extract the package to a short path with no spaces, such as `C:\SMI`. Long
+   paths can cause file-copy errors.
+3. Run the `.exe` as administrator and scan for drives. Confirm that only the
+   target is listed.
+4. Open the **Parameter** tab and unlock the config.
+
+   > **🔑 The password is two spaces.** Press the spacebar twice, then click
+   > **OK**. The box may look empty, which is normal.
+
+5. Check that the flash type shown matches your NAND. **If it doesn't, stop.
+   You have the wrong package.**
+6. Set the model, serial and firmware string. Use a serial from your
+   [ledger](#keep-a-ledger). If you don't know what another setting does, leave
+   it alone.
+7. Save the config, go back to the main tab and start. Don't cut power, even if
+   it seems slow: this can take much longer than MP2.
+8. When it reports a pass, shut down, start again and
+   [verify the result](#verify-the-result).
+
+### Example package: Intel N38A
+
+This is the MPTool package used by this guide's author.
+
+| | |
+|---|---|
+| **Package** | `SM2263XT_Intel_N38A_PKGV0701_FWV0628A0` |
+| **Version** | V0701B |
+| **File** | `SM2263XT_MPTool.exe`, 6,168,064 bytes |
+| **Supported NAND** | **Intel N38A only** |
+| **Digital signature** | None |
+| **SHA-256** | `AC484188BFFE6E7BF173BDDDD472FF54D583EDA252AF9EA34BBD63E2E9F644E7` |
+
+And here's how the two example drives compare:
+
+| Drive | NAND | MP2 | This N38A package |
+|---|---|---|---|
+| 1 TB | Intel N38A | ✅ Works | Matches the NAND |
+| 512 GB | Toshiba BiCS5 | ✅ Works | ❌ Don't use it |
+
+The size isn't what matters. A different 1 TB drive could have other chips and
+need another package.
+
+### If MPTool doesn't work
+
+| Problem | What to try |
+|---|---|
+| The drive isn't listed | Use an M.2 NVMe slot, not a USB adapter. Shut down fully and scan again. |
+| It says the flash isn't supported | The package doesn't match your NAND. Go back to step 1. |
+| "Can't copy file" error | Move the tool to a short path with no spaces, and check that your antivirus hasn't removed any files. |
+| It fails partway through | Don't switch to a random package. Confirm the Flash ID, then try another version for the **same** NAND. |
