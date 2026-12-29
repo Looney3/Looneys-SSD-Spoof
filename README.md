@@ -115,6 +115,17 @@ The drive must meet all of these:
 | **NAND** | Supported by your firmware package. This is the most common obstacle: a 512 GB drive with BiCS5 NAND, for example, can't use an N38A package. |
 | **Capacity** | Included in the firmware package. A 2 TB drive fails with a 1 TB-only package. |
 | **Firmware** | Not vendor-locked. The drive must be able to enter ISP mode. |
+| **EUI-64 (EUID)** | All zeros: `0000000000000000`. |
+
+> [!WARNING]
+> **The EUI of the SSD you buy needs to be all zeros (`00000...`).** Most consumer
+> drives won't work, because they come with their own EUI and this tool can't
+> change it. If yours isn't all zeros, you need to get a designated spoof drive:
+> one confirmed to have a blank EUI.
+>
+> Ask the seller for a screenshot before you buy, or check a drive you already
+> have with [SSD Identifiers](#-ssd-identifiers): **EUI-64** should say
+> `blank (all zeros)`. [Why it matters](#why-windows-may-show-a-different-serial).
 
 ### Find the PCI ID
 
