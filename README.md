@@ -124,6 +124,21 @@ The drive must meet all of these:
 > drive: one confirmed to have both blank.
 > [Why it matters](#why-windows-may-show-a-different-serial).
 
+### Why some drives have these IDs and others don't
+
+The EUI and NGUID are written by whoever makes the drive, not by the controller
+chip. If the maker doesn't fill them in, they stay at zero and the drive still
+works.
+
+| Drive | What you'll usually find | Why |
+|---|---|---|
+| **Big consumer brands** | Their own unique IDs | The IDs are built from a number registered to the company, and the factory gives every drive a different one |
+| **Cheap, unbranded or white-label drives** | Often all zeros | The maker may not have a registered number, or skips the step to save time |
+
+This is only a pattern, not a rule. Two drives with the same controller, or even
+the same model name, can be different because the factory settings changed between
+batches. That's why you check the exact drive.
+
 ### Ask the seller before you buy
 
 Buying used? Message the seller first. Copy and paste this:
